@@ -1,50 +1,234 @@
 @import "tailwindcss";
 
+@variant dark (&:where(.dark, .dark *));
+
+/* ═════════════════════════════════════════════════════════════════════════
+   RECONNECT — THE SPATIAL ATELIER DESIGN SYSTEM
+   Full Dual-Theme Architecture (Light Alabaster + Deep Obsidian Dark)
+   ═════════════════════════════════════════════════════════════════════════ */
+
 @theme {
-  /* Color palette */
-  --color-ivory: #F7F4EE;
-  --color-cream: #EFE9DE;
-  --color-charcoal: #242321;
-  --color-graphite: #55514A;
-  --color-graphite-light: #7A756D;
-  --color-terracotta: #C86B4A;
-  --color-coral: #E39A7C;
-  --color-sage: #879B7A;
-  --color-moss: #63735C;
-  --color-mustard: #D4A24C;
-  --color-lavender: #A9A3B8;
-  --color-border: #DDD8CF;
-  --color-border-dark: #C5BFB4;
+  /* ── Canvas & Pure Titanium Tones ──────────────────────────────────── */
+  --color-canvas-light:    #FAFAFC;
+  --color-canvas-white:    #FFFFFF;
+  --color-surface-card:    #FFFFFF;
+  --color-surface-hover:   #F4F5F8;
+  --color-surface-sunken:  #F0F2F6;
 
-  /* Typography */
-  --font-serif: "DM Serif Display", Georgia, serif;
-  --font-sans: "DM Sans", system-ui, sans-serif;
+  /* ── Deep Obsidian (Dark Mode & Room Viewports) ───────────────────── */
+  --color-obsidian-950:    #0B0B0E;
+  --color-obsidian-900:    #111217;
+  --color-obsidian-800:    #1A1C23;
+  --color-obsidian-700:    #242731;
+  --color-obsidian-600:    #353945;
 
-  /* Spacing */
-  --spacing-18: 4.5rem;
-  --spacing-22: 5.5rem;
+  /* ── Brushed Titanium Borders ──────────────────────────────────────── */
+  --color-border-subtle:   #E2E4E9;
+  --color-border-strong:   #CBD0D8;
+  --color-border-focus:    #0F172A;
+  --color-border-dark:     #23262F;
+
+  /* ── Typography & Ink (WCAG AA Compliant) ─────────────────────────── */
+  --color-ink-primary:     #0F172A;
+  --color-ink-secondary:   #475569;
+  --color-ink-muted:       #64748B;
+  --color-ink-faint:       #94A3B8;
+
+  /* ── Signature Signals & Semantic Roles ────────────────────────────── */
+  --color-signal-amber:       #F59E0B;
+  --color-signal-amber-hover: #D97706;
+  --color-signal-amber-light: #FFFBEB;
+  --color-signal-amber-border:#FDE68A;
+
+  --color-signal-emerald:       #10B981;
+  --color-signal-emerald-hover: #059669;
+  --color-signal-emerald-light: #ECFDF5;
+  --color-signal-emerald-border:#A7F3D0;
+
+  --color-signal-indigo:       #6366F1;
+  --color-signal-indigo-hover: #4F46E5;
+  --color-signal-indigo-light: #EEF2FF;
+  --color-signal-indigo-border:#C7D2FE;
+
+  --color-signal-rose:       #EC4899;
+  --color-signal-rose-hover: #DB2777;
+  --color-signal-rose-light: #FDF2F8;
+  --color-signal-rose-border:#FBCFE8;
+
+  --color-signal-cyan:       #06B6D4;
+  --color-signal-cyan-hover: #0891B2;
+  --color-signal-cyan-light: #ECFEFF;
+  --color-signal-cyan-border:#A5F3FC;
+
+  --color-signal-violet:       #8B5CF6;
+  --color-signal-violet-hover: #7C3AED;
+  --color-signal-violet-light: #F5F3FF;
+  --color-signal-violet-border:#DDD6FE;
+
+  --color-signal-crimson:       #EF4444;
+  --color-signal-crimson-hover: #DC2626;
+  --color-signal-crimson-light: #FEF2F2;
+
+  /* ── Typography Families ───────────────────────────────────────────── */
+  --font-display: "Syne", -apple-system, sans-serif;
+  --font-sans:    "Plus Jakarta Sans", -apple-system, sans-serif;
+  --font-mono:    "JetBrains Mono", monospace;
+
+  /* ── Precision Radii ───────────────────────────────────────────────── */
+  --radius-badge: 4px;
+  --radius-btn:   8px;
+  --radius-card:  14px;
+  --radius-panel: 20px;
 }
 
-*, *::before, *::after {
-  box-sizing: border-box;
+:root {
+  --canvas-bg: #FAFAFC;
+  --surface-bg: #FFFFFF;
+  --surface-secondary: #F8FAFC;
+  --text-primary: #0F172A;
+  --text-secondary: #475569;
+  --text-muted: #64748B;
+  --border-color: #E2E4E9;
+  --card-border: #E2E4E9;
+  --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.03), 0 6px 16px -4px rgba(15, 23, 42, 0.05);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
-html {
-  scroll-behavior: smooth;
+html.dark {
+  --canvas-bg: #0B0B0E;
+  --surface-bg: #111217;
+  --surface-secondary: #181A22;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --border-color: #23262F;
+  --card-border: #23262F;
+  --card-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.6);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Base Body Styling with Theme Transitions */
+body {
+  background-color: var(--canvas-bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
+  background-size: 28px 28px;
+  transition: background-color 0.2s ease, color 0.2s ease;
 }
 
-body {
-  background-color: #F7F4EE;
-  color: #242321;
-  font-family: "DM Sans", system-ui, sans-serif;
-  font-size: 15px;
-  line-height: 1.6;
-  margin: 0;
+html.dark body {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
 }
 
-/* Custom scrollbar */
+/* Reduced Motion Support for Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Typography Utilities */
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.font-sans {
+  font-family: var(--font-sans);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+/* Precision Layered Card Class */
+.atelier-card {
+  background-color: var(--surface-bg);
+  border: 1px solid var(--card-border);
+  border-radius: 14px;
+  box-shadow: var(--card-shadow), var(--card-highlight);
+  transition: all 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.atelier-card:hover {
+  border-color: #CBD0D8;
+  box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.09), 0 2px 6px -1px rgba(15, 23, 42, 0.03), var(--card-highlight);
+  transform: translateY(-2px);
+}
+
+html.dark .atelier-card:hover {
+  border-color: #353945;
+  box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.8), var(--card-highlight);
+}
+
+/* Dark Room Card */
+.atelier-card-dark {
+  background: #111217;
+  border: 1px solid #23262F;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Radar Pulse Beacon */
+@keyframes radar-ping {
+  0% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7);
+  }
+  70% {
+    transform: scale(1.15);
+    box-shadow: 0 0 0 8px rgba(245, 158, 11, 0);
+  }
+  100% {
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(245, 158, 11, 0);
+  }
+}
+
+.live-beacon {
+  animation: radar-ping 2s infinite cubic-bezier(0.4, 0, 0.6, 1);
+}
+
+/* Laser Aperture Sweep Animation */
+@keyframes laser-sweep {
+  0% {
+    top: 0%;
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    top: 100%;
+    opacity: 0;
+  }
+}
+
+.laser-sweep-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #F59E0B, #FBBF24, transparent);
+  box-shadow: 0 0 12px 2px rgba(245, 158, 11, 0.8);
+  animation: laser-sweep 2.2s infinite ease-in-out;
+}
+
+/* Custom Sleek Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -53,140 +237,15 @@ body {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #C5BFB4;
-  border-radius: 3px;
+  background: #CBD5E1;
+  border-radius: 9999px;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #334155;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #A09890;
+  background: #94A3B8;
 }
-
-/* Focus ring */
-:focus-visible {
-  outline: 2px solid #C86B4A;
-  outline-offset: 2px;
-  border-radius: 2px;
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #475569;
 }
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* Font utilities */
-.font-serif {
-  font-family: "DM Serif Display", Georgia, serif;
-}
-
-.font-sans {
-  font-family: "DM Sans", system-ui, sans-serif;
-}
-
-/* LIVE pulse animation */
-@keyframes live-pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.4; }
-}
-
-.live-dot {
-  animation: live-pulse 2s ease-in-out infinite;
-}
-
-/* ─────────────────────────────────────────────────────────────────────────────
-   shadcn/ui + Watermelon UI compatibility tokens
-   These are ADDITIVE — the Reconnect theme above is fully preserved.
-   Watermelon/shadcn components reference these --variable names internally.
-   ───────────────────────────────────────────────────────────────────────────── */
-
-:root {
-  --background: 0 0% 100%;
-  --foreground: 0 0% 3.9%;
-  --card: 0 0% 100%;
-  --card-foreground: 0 0% 3.9%;
-  --popover: 0 0% 100%;
-  --popover-foreground: 0 0% 3.9%;
-  --primary: 0 0% 9%;
-  --primary-foreground: 0 0% 98%;
-  --secondary: 0 0% 96.1%;
-  --secondary-foreground: 0 0% 9%;
-  --muted: 0 0% 96.1%;
-  --muted-foreground: 0 0% 45.1%;
-  --accent: 0 0% 96.1%;
-  --accent-foreground: 0 0% 9%;
-  --destructive: 0 84.2% 60.2%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 89.8%;
-  --input: 0 0% 89.8%;
-  --ring: 0 0% 3.9%;
-  --radius: 0.5rem;
-  --chart-1: 12 76% 61%;
-  --chart-2: 173 58% 39%;
-  --chart-3: 197 37% 24%;
-  --chart-4: 43 74% 66%;
-  --chart-5: 27 87% 67%;
-}
-
-.dark {
-  --background: 0 0% 3.9%;
-  --foreground: 0 0% 98%;
-  --card: 0 0% 3.9%;
-  --card-foreground: 0 0% 98%;
-  --popover: 0 0% 3.9%;
-  --popover-foreground: 0 0% 98%;
-  --primary: 0 0% 98%;
-  --primary-foreground: 0 0% 9%;
-  --secondary: 0 0% 14.9%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 0 0% 14.9%;
-  --muted-foreground: 0 0% 63.9%;
-  --accent: 0 0% 14.9%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 62.8% 30.6%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 14.9%;
-  --input: 0 0% 14.9%;
-  --ring: 0 0% 83.1%;
-  --chart-1: 220 70% 50%;
-  --chart-2: 160 60% 45%;
-  --chart-3: 30 80% 55%;
-  --chart-4: 280 65% 60%;
-  --chart-5: 340 75% 55%;
-}
-
-/* Map shadcn CSS vars into Tailwind v4 theme tokens (CSS-first config) */
-@theme inline {
-  --color-background: hsl(var(--background));
-  --color-foreground: hsl(var(--foreground));
-  --color-card: hsl(var(--card));
-  --color-card-foreground: hsl(var(--card-foreground));
-  --color-popover: hsl(var(--popover));
-  --color-popover-foreground: hsl(var(--popover-foreground));
-  --color-primary: hsl(var(--primary));
-  --color-primary-foreground: hsl(var(--primary-foreground));
-  --color-secondary: hsl(var(--secondary));
-  --color-secondary-foreground: hsl(var(--secondary-foreground));
-  --color-muted: hsl(var(--muted));
-  --color-muted-foreground: hsl(var(--muted-foreground));
-  --color-accent: hsl(var(--accent));
-  --color-accent-foreground: hsl(var(--accent-foreground));
-  --color-destructive: hsl(var(--destructive));
-  --color-destructive-foreground: hsl(var(--destructive-foreground));
-  --color-border: hsl(var(--border));
-  --color-input: hsl(var(--input));
-  --color-ring: hsl(var(--ring));
-  --radius: var(--radius);
-}
-
-@layer base {
-  * {
-    border-color: hsl(var(--border));
-  }
-  body {
-    background-color: hsl(var(--background));
-    color: hsl(var(--foreground));
-  }
-}
-

@@ -34,7 +34,6 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
   const handleInput = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     setValue(e.target.value);
-    // Auto-resize
     if (textareaRef.current) {
       textareaRef.current.style.height = 'auto';
       textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 120)}px`;
@@ -43,9 +42,9 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
 
   return (
     <motion.div
-      animate={{ borderColor: focused ? '#C86B4A' : '#DDD8CF' }}
+      animate={{ borderColor: focused ? '#0F172A' : '#E2E4E9' }}
       transition={{ duration: 0.15 }}
-      className="flex items-end gap-3 bg-[#F7F4EE] border rounded-xl px-4 py-3"
+      className="flex items-end gap-2.5 bg-white border rounded-[10px] px-3.5 py-2.5 shadow-2xs"
     >
       <textarea
         ref={textareaRef}
@@ -57,24 +56,22 @@ export const MessageComposer: React.FC<MessageComposerProps> = ({
         placeholder={placeholder}
         rows={1}
         aria-label="Compose message"
-        className="flex-1 bg-transparent font-sans text-sm text-[#242321] placeholder-[#A09890] resize-none outline-none leading-relaxed"
-        style={{ minHeight: '24px', maxHeight: '120px' }}
+        className="flex-1 bg-transparent font-sans text-xs sm:text-sm text-[#0F172A] placeholder-[#94A3B8] resize-none outline-none leading-relaxed"
+        style={{ minHeight: '22px', maxHeight: '120px' }}
       />
       <motion.button
-        whileTap={{ scale: 0.9 }}
+        whileTap={{ scale: 0.92 }}
         onClick={handleSend}
         disabled={!value.trim()}
         aria-label="Send message"
-        className={`
-          flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center
-          transition-colors duration-150
-          ${value.trim()
-            ? 'bg-[#C86B4A] text-[#F7F4EE] hover:bg-[#b55e3e]'
-            : 'bg-[#EFE9DE] text-[#A09890] cursor-not-allowed'
-          }
-        `}
+        className={[
+          'flex-shrink-0 w-8 h-8 rounded-[6px] flex items-center justify-center transition-all cursor-pointer',
+          value.trim()
+            ? 'bg-[#0F172A] text-white hover:bg-[#1E293B] shadow-xs'
+            : 'bg-[#F1F5F9] text-[#94A3B8] cursor-not-allowed',
+        ].join(' ')}
       >
-        <Send size={14} />
+        <Send size={13} />
       </motion.button>
     </motion.div>
   );

@@ -23,24 +23,25 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({
     >
       <Avatar
         initials={message.senderAvatar}
-        color={message.senderAvatarColor}
+        name={message.senderName}
         size="sm"
         className="flex-shrink-0 mt-0.5"
       />
-      <div className={`flex flex-col gap-0.5 max-w-[70%] ${isOwn ? 'items-end' : ''}`}>
+      <div className={`flex flex-col gap-0.5 max-w-[75%] ${isOwn ? 'items-end' : ''}`}>
         <div className={`flex items-baseline gap-2 ${isOwn ? 'flex-row-reverse' : ''}`}>
-          <span className="font-sans text-xs font-semibold text-[#242321]">
+          <span className="font-sans text-xs font-bold text-[#0F172A]">
             {isOwn ? 'You' : message.senderName}
           </span>
-          <span className="font-sans text-xs text-[#A09890]">{message.timestamp}</span>
+          <span className="font-mono text-[10px] text-[#94A3B8]">{message.timestamp}</span>
         </div>
         <p
           className={`
-            font-sans text-sm text-[#55514A] leading-relaxed
-            px-3 py-2 rounded-xl
-            ${isOwn
-              ? 'bg-[#242321] text-[#F7F4EE] rounded-tr-sm'
-              : 'bg-[#EFE9DE] rounded-tl-sm'
+            font-sans text-xs sm:text-[13px] leading-relaxed
+            px-3.5 py-2.5 rounded-[10px] shadow-2xs
+            ${
+              isOwn
+                ? 'bg-[#0F172A] text-white rounded-tr-none'
+                : 'bg-white border border-[#E2E4E9] text-[#0F172A] rounded-tl-none'
             }
           `}
         >

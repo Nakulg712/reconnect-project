@@ -1,51 +1,45 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Message } from '../../types';
+import type { Message } from '../../types';
 import { Avatar } from '../common/Avatar';
 import { mockPeople, currentUser } from '../../data/mockPeople';
-import { messageVariants } from '../../lib/motion';
 
 interface ArenaMessageProps {
   message: Message;
 }
 
-function formatTime(ts: string): string {
-  return new Date(ts).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-}
-
 export function ArenaMessage({ message }: ArenaMessageProps) {
-  const isMe = message.senderId === 'me';
+  const isMe = message.senderId === 'usr-current' || message.senderId === 'me';
   const sender = isMe
     ? currentUser
-    : mockPeople.find(p => p.id === message.senderId);
+    : mockPeople.find((p) => p.id === message.senderId);
 
   if (!sender) return null;
 
   return (
     <motion.div
-      variants={messageVariants}
-      initial="initial"
-      animate="animate"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
       className={`flex gap-3 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}
     >
       <Avatar
-        initials={sender.avatarInitials}
-        color={sender.avatarColor}
+        initials={sender.avatar}
+        name={sender.name}
         size="sm"
         className="mt-0.5 shrink-0"
       />
       <div className={`flex flex-col max-w-[70%] ${isMe ? 'items-end' : 'items-start'}`}>
         <div className={`flex items-baseline gap-2 mb-1 ${isMe ? 'flex-row-reverse' : 'flex-row'}`}>
-          <span className="text-xs font-semibold text-[#242321] font-sans">
+          <span className="text-xs font-bold text-[#0F172A] font-sans">
             {isMe ? 'You' : sender.name}
           </span>
-          <span className="text-[10px] text-[#879B7A]">{formatTime(message.timestamp)}</span>
+          <span className="font-mono text-[10px] text-[#94A3B8]">{message.timestamp}</span>
         </div>
         <div
-          className={`px-3.5 py-2.5 rounded-xl text-sm font-sans leading-relaxed ${
+          className={`px-3.5 py-2.5 rounded-[10px] text-xs sm:text-sm font-sans leading-relaxed ${
             isMe
-              ? 'bg-[#242321] text-[#F7F4EE] rounded-tr-sm'
-              : 'bg-white border border-[#E8E3DA] text-[#242321] rounded-tl-sm'
+              ? 'bg-[#0F172A] text-white rounded-tr-none shadow-xs'
+              : 'bg-white border border-[#E2E4E9] text-[#0F172A] rounded-tl-none shadow-2xs'
           }`}
         >
           {message.content}

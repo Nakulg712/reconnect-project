@@ -1,10 +1,11 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { MessageCircle } from 'lucide-react';
+import { MessageSquare, Calendar, MapPin, Sparkles } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Connection } from '../../types';
 import { Avatar } from '../common/Avatar';
 import { Button } from '../common/Button';
+import { QuickNotePopover } from '../people/QuickNotePopover';
 import { getPersonById } from '../../data/mockPeople';
 
 interface ConnectionCardProps {
@@ -22,34 +23,72 @@ export const ConnectionCard: React.FC<ConnectionCardProps> = ({ connection, inde
     <motion.div
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: index * 0.05 }}
-      className="flex items-center gap-4 p-4 bg-[#F7F4EE] border border-[#DDD8CF] rounded-xl hover:border-[#C5BFB4] transition-colors"
+      transition={{ duration: 0.25, delay: index * 0.04 }}
+      className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 p-4 sm:p-5 rounded-[14px] bg-white border border-[#E2E4E9] shadow-xs hover:border-[#0F172A] hover:shadow-sm transition-all select-none group"
+      style={{
+        boxShadow:
+          '0 1px 3px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 1)',
+      }}
     >
-      <Avatar initials={person.avatar} color={person.avatarColor} size="md" />
+      <div className="flex items-start sm:items-center gap-3.5 min-w-0">
+        <Avatar
+          initials={person.avatar}
+          name={person.name}
+          size="md"
+          isConnected={connection.status === 'connected'}
+        />
 
-      <div className="flex-1 min-w-0">
-        <p className="font-sans font-semibold text-[#242321] text-sm">{person.name}</p>
-        <p className="font-sans text-xs text-[#7A756D] truncate">{person.role} · {person.company}</p>
-        {/* Context — the key detail */}
-        <p className="font-sans text-xs text-[#C86B4A] mt-0.5 font-medium">
-          Met at {connection.metAtEventTitle}
-        </p>
-        {connection.lastMessage && (
-          <p className="font-sans text-xs text-[#A09890] mt-0.5 truncate">
-            "{connection.lastMessage}"
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h3 className="font-display text-[15px] font-bold text-[#0F172A] group-hover:text-[#F59E0B] transition-colors truncate">
+              {person.name}
+            </h3>
+            <span className="font-mono text-[10px] text-[#94A3B8] bg-[#F1F5F9] border border-[#E2E8F0] px-2 py-0.5 rounded-[4px]">
+              {connection.connectedAt}
+            </span>
+          </div>
+
+          <p className="font-sans text-xs text-[#475569] truncate mt-0.5">
+            {person.role} · {person.company}
           </p>
-        )}
+
+          {/* Event Context Anchor */}
+          <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#F59E0B] mt-1 font-medium">
+            <MapPin size={12} className="text-[#F59E0B]" />
+            <span>Met at {connection.metAtEventTitle}</span>
+          </div>
+
+          {connection.lastMessage && (
+            <p className="font-sans text-xs text-[#64748B] italic mt-0.5 truncate max-w-md">
+              "{connection.lastMessage}"
+            </p>
+          )}
+        </div>
       </div>
 
-      <Button
-        variant="ghost"
-        size="sm"
-        onClick={() => navigate(`/chat/${connection.personId}`)}
-        aria-label={`Message ${person.name}`}
-      >
-        <MessageCircle size={14} />
-        <span className="hidden sm:inline">Message</span>
-      </Button>
+      {/* Actions */}
+      <div className="flex items-center gap-2 self-end sm:self-center">
+        <QuickNotePopover
+          personName={person.name}
+          onSaveNote={(n) => console.log(`Note for ${person.name}: ${n}`)}
+        />
+
+        {connection.status === 'connected' ? (
+          <Button
+            variant="primary"
+            size="sm"
+            onClick={() => navigate(`/chat/${connection.personId}`)}
+            aria-label={`Message ${person.name}`}
+          >
+            <MessageSquare size={13} />
+            <span>Message</span>
+          </Button>
+        ) : (
+          <div className="px-3 py-1 rounded-[6px] bg-[#F1F5F9] border border-[#E2E8F0] font-mono text-xs text-[#64748B]">
+            Pending
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 };

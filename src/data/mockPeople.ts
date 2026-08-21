@@ -185,3 +185,6 @@ export const getDiscoverPeople = (currentUserId: string, currentUserEventIds: st
     .filter((item) => item.sharedEventCount > 0)
     .sort((a, b) => b.sharedEventCount - a.sharedEventCount);
 };
+
+export const currentUser: Person = mockPeople.find((p) => p.id === 'user-current')!;
+

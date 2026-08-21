@@ -1,315 +1,555 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowLeft, MapPin, Calendar, Clock, Users, ExternalLink } from 'lucide-react';
-import { getEventById } from '../data/mockEvents';
-import { getPeopleByEvent, mockPeople } from '../data/mockPeople';
-import { getMessagesByEvent, getUpdatesByEvent } from '../data/mockMessages';
+import {
+  ArrowLeft,
+  Users,
+  MapPin,
+  Calendar,
+  Sparkles,
+  QrCode,
+  Radio,
+  Send,
+  MessageCircle,
+  ShieldCheck,
+  Lock,
+  Compass,
+  RotateCcw,
+} from 'lucide-react';
+import { mockEvents } from '../data/mockEvents';
+import { mockPeople, currentUser } from '../data/mockPeople';
+import { mockMessages } from '../data/mockMessages';
 import type { Person, Message } from '../types';
+import { Button } from '../components/common/Button';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { PersonCard } from '../components/people/PersonCard';
-import { PersonModal } from '../components/people/PersonModal';
-import { MessageBubble } from '../components/arena/MessageBubble';
-import { MessageComposer } from '../components/arena/MessageComposer';
-import { OrganizerUpdateCard } from '../components/arena/OrganizerUpdate';
-import { Avatar } from '../components/common/Avatar';
-import { SkillTag } from '../components/common/SkillTag';
+import { PersonSheet } from '../components/people/PersonSheet';
+import { SpatialPresenceCanvas } from '../components/arena/SpatialPresenceCanvas';
+import { QRPortalModal } from '../components/events/QRPortalModal';
 
-type Tab = 'people' | 'arena' | 'details';
+type ModeTab = 'room' | 'spatial' | 'stage';
 
 export const EventSpace: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
+  const { eventId, id } = useParams<{ eventId?: string; id?: string }>();
   const navigate = useNavigate();
-  const event = getEventById(id ?? '');
-  const [activeTab, setActiveTab] = useState<Tab>('people');
+
+  const currentEventId = eventId || id || 'evt-001';
+  const event = mockEvents.find((e) => e.id === currentEventId) || mockEvents[0];
+
+  // ═════════════════════════════════════════════════════════════════════════
+  // CHANGE 2: REAL PRIVACY GATING (No attendee data in state or DOM before entry)
+  // ═════════════════════════════════════════════════════════════════════════
+  const [isJoined, setIsJoined] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(`reconnect_joined_${event.id}`) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  // Attendee state is strictly empty when not joined
+  const [attendees, setAttendees] = useState<Person[]>([]);
+
+  // Conditional data-fetch effect: strictly loads attendee records ONLY when verified joined
+  useEffect(() => {
+    if (isJoined) {
+      const roomAttendees = mockPeople.filter((p) => p.eventIds.includes(event.id));
+      setAttendees(roomAttendees);
+    } else {
+      setAttendees([]);
+    }
+  }, [isJoined, event.id]);
+
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState(false);
+  const [activeTab, setActiveTab] = useState<ModeTab>('room');
   const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [people, setPeople] = useState(() => getPeopleByEvent(id ?? ''));
-  const [messages, setMessages] = useState<Message[]>(() => getMessagesByEvent(id ?? ''));
-  const updates = getUpdatesByEvent(id ?? '');
+  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const [connectedIds, setConnectedIds] = useState<string[]>(['user-ishita']);
+  const [pendingIds, setPendingIds] = useState<string[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+
+  // Populate room chat only when joined
+  useEffect(() => {
+    if (isJoined) {
+      setMessages(mockMessages.filter((m) => m.eventId === event.id || !m.eventId));
+    } else {
+      setMessages([]);
+    }
+  }, [isJoined, event.id]);
+
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    if (isJoined && activeTab === 'stage') {
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [messages, activeTab, isJoined]);
 
-  if (!event) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <p className="font-serif text-2xl text-[#242321] mb-2">Event not found</p>
-          <button onClick={() => navigate('/explore')} className="font-sans text-sm text-[#C86B4A] hover:underline">
-            Back to Explore
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const handleConnect = (personId: string) => {
-    setPeople((prev) =>
-      prev.map((p) =>
-        p.id === personId
-          ? { ...p, connectionStatus: p.connectionStatus === 'none' ? 'pending' : p.connectionStatus }
-          : p
-      )
-    );
-    if (selectedPerson?.id === personId) {
-      setSelectedPerson((prev) => prev ? { ...prev, connectionStatus: 'pending' } : null);
+  const handleCheckInSuccess = () => {
+    setIsJoined(true);
+    try {
+      localStorage.setItem(`reconnect_joined_${event.id}`, 'true');
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
     }
   };
 
-  const handleSendMessage = (content: string) => {
-    const newMsg: Message = {
-      id: `msg-new-${Date.now()}`,
-      senderId: 'user-current',
-      senderName: 'You',
-      senderAvatar: 'YO',
-      senderAvatarColor: '#C86B4A',
-      content,
-      timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      eventId: event.id,
-      type: 'message',
-    };
-    setMessages((prev) => [...prev, newMsg]);
+  const handleResetCheckIn = () => {
+    setIsJoined(false);
+    setAttendees([]);
+    setMessages([]);
+    try {
+      localStorage.removeItem(`reconnect_joined_${event.id}`);
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
   };
 
-  const tabs: Array<{ id: Tab; label: string }> = [
-    { id: 'people', label: `People (${people.length})` },
-    { id: 'arena', label: 'Arena' },
-    { id: 'details', label: 'Details' },
-  ];
+  const handlePinSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (pinInput.trim().length >= 4) {
+      handleCheckInSuccess();
+      setPinError(false);
+    } else {
+      setPinError(true);
+    }
+  };
+
+  const handleConnect = (personId: string) => {
+    if (connectedIds.includes(personId) || pendingIds.includes(personId)) return;
+    setPendingIds((prev) => [...prev, personId]);
+  };
+
+  const handleOpenDossier = (person: Person) => {
+    setSelectedPerson(person);
+    setIsSheetOpen(true);
+  };
+
+  const handleSendMessage = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newMessage.trim()) return;
+
+    const msg: Message = {
+      id: `msg-${Date.now()}`,
+      eventId: event.id,
+      senderId: 'usr-current',
+      senderName: 'Aarav Mehta',
+      senderAvatar: 'AM',
+      senderAvatarColor: '#F59E0B',
+      content: newMessage.trim(),
+      timestamp: 'Just now',
+      type: 'message',
+    };
+
+    setMessages((prev) => [...prev, msg]);
+    setNewMessage('');
+  };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 z-20 bg-[#F7F4EE] border-b border-[#DDD8CF]">
-        <div className="px-4 md:px-6 py-4">
-          <div className="flex items-start gap-3 mb-4">
-            <button
-              onClick={() => navigate(-1)}
-              aria-label="Go back"
-              className="mt-0.5 text-[#7A756D] hover:text-[#242321] transition-colors"
+    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#0B0B0E] text-[#0F172A] dark:text-[#F8FAFC] pb-16 select-none transition-colors">
+      {/* Top Breadcrumb Bar */}
+      <div className="border-b border-[#E2E4E9] dark:border-[#23262F] bg-white dark:bg-[#111217] sticky top-0 z-40 shadow-2xs">
+        <div className="max-w-6xl mx-auto px-6 py-3 flex items-center justify-between">
+          <button
+            onClick={() => navigate('/explore')}
+            className="flex items-center gap-2 text-xs font-mono text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white transition-colors cursor-pointer"
+          >
+            <ArrowLeft size={14} />
+            <span>Back to All Rooms</span>
+          </button>
+
+          <div className="flex items-center gap-2">
+            {isJoined && (
+              <button
+                onClick={handleResetCheckIn}
+                title="Lock room and test pre-entry gate"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#F1F5F9] dark:bg-[#1A1C23] border border-[#E2E8F0] dark:border-[#23262F] font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer"
+              >
+                <RotateCcw size={12} />
+                <span>Re-lock Gate (Test)</span>
+              </button>
+            )}
+
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setIsQRModalOpen(true)}
             >
-              <ArrowLeft size={18} />
-            </button>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="font-serif text-xl md:text-2xl text-[#242321] leading-tight">{event.title}</h1>
-                <StatusBadge status={event.status} />
+              <QrCode size={13} className="text-[#F59E0B]" />
+              <span>{isJoined ? 'Room Pass' : 'Scan to Join'}</span>
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="max-w-6xl mx-auto px-6 py-8">
+        {/* Room Masthead (Public Event Identity Information) */}
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="rounded-[18px] bg-[#111217] text-white border border-[#23262F] p-6 sm:p-8 mb-8 shadow-xl relative overflow-hidden"
+          style={{
+            boxShadow:
+              '0 20px 50px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1)',
+          }}
+        >
+          <div
+            className="absolute -right-20 -top-20 w-80 h-80 rounded-full opacity-20 pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle, #F59E0B 0%, transparent 70%)',
+            }}
+          />
+
+          <div className="relative z-10">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+              <div className="flex items-center gap-2.5">
+                <StatusBadge status={event.status} size="md" />
+                <span className="font-mono text-xs text-[#94A3B8] bg-[#1A1C23] border border-[#23262F] px-2.5 py-0.5 rounded-[4px]">
+                  {event.category}
+                </span>
               </div>
-              <div className="flex items-center gap-3 mt-1">
-                <div className="flex items-center gap-1.5 text-[#7A756D]">
-                  <MapPin size={12} strokeWidth={1.5} />
-                  <span className="font-sans text-xs">{event.city}</span>
-                </div>
-                <div className="flex items-center gap-1.5 text-[#7A756D]">
-                  <Users size={12} strokeWidth={1.5} />
-                  <span className="font-sans text-xs">{event.attendeeCount} attending</span>
-                </div>
+
+              <div className="flex items-center gap-2 font-mono text-xs text-[#94A3B8]">
+                <Users size={14} className="text-[#F59E0B]" />
+                <span>{event.attendeeCount || 84} Attendees in Room</span>
+              </div>
+            </div>
+
+            <h1 className="font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight leading-tight mb-3">
+              {event.title}
+            </h1>
+
+            <p className="font-sans text-sm sm:text-base text-[#CBD5E1] leading-relaxed max-w-2xl mb-6">
+              {event.description}
+            </p>
+
+            <div className="flex flex-wrap items-center gap-4 sm:gap-6 font-mono text-xs text-[#CBD5E1] pt-4 border-t border-[#23262F]">
+              <div className="flex items-center gap-1.5">
+                <Calendar size={14} className="text-[#F59E0B]" />
+                <span>{event.date} · {event.startTime || event.time}</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <MapPin size={14} className="text-[#F59E0B]" />
+                <span>{event.location}</span>
               </div>
             </div>
           </div>
+        </motion.div>
 
-          {/* Tab nav */}
-          <div className="flex gap-1 relative">
-            {tabs.map(({ id: tabId, label }) => (
-              <button
-                key={tabId}
-                onClick={() => setActiveTab(tabId)}
-                aria-selected={activeTab === tabId}
-                role="tab"
-                className={`
-                  relative px-4 py-2 font-sans text-sm font-medium rounded-md transition-colors
-                  ${activeTab === tabId
-                    ? 'text-[#242321]'
-                    : 'text-[#7A756D] hover:text-[#55514A] hover:bg-[#EFE9DE]'
-                  }
-                `}
-              >
-                {activeTab === tabId && (
-                  <motion.span
-                    layoutId="tab-indicator"
-                    className="absolute inset-0 bg-[#EFE9DE] rounded-md"
-                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                  />
-                )}
-                <span className="relative z-10">{label}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </header>
+        {/* ═════════════════════════════════════════════════════════════════════
+            CHANGE 2 — PRE-ENTRY PRIVACY LOCK (ZERO ATTENDEE DATA IN STATE / DOM)
+           ═════════════════════════════════════════════════════════════════════ */}
+        {!isJoined ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="rounded-[20px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-8 sm:p-12 text-center shadow-md max-w-2xl mx-auto select-none"
+          >
+            <div className="w-16 h-16 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] mx-auto mb-5 shadow-inner">
+              <Lock size={28} />
+            </div>
 
-      {/* Tab content */}
-      <div className="flex-1">
-        <AnimatePresence mode="wait">
-          {/* PEOPLE TAB */}
-          {activeTab === 'people' && (
-            <motion.div
-              key="people"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="px-4 md:px-6 py-6"
-            >
-              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 md:gap-4">
-                {people.map((person, i) => (
-                  <PersonCard
-                    key={person.id}
-                    person={person}
-                    onConnect={handleConnect}
-                    onViewProfile={(p) => {
-                      setSelectedPerson(p);
-                      setIsModalOpen(true);
-                    }}
-                    index={i}
-                  />
-                ))}
-              </div>
-            </motion.div>
-          )}
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-[#FFFBEB] dark:bg-[#F59E0B]/10 text-[#B45309] dark:text-[#F59E0B] font-mono text-xs font-semibold uppercase tracking-wider mb-3 border border-[#F59E0B]/30">
+              <ShieldCheck size={13} />
+              Privacy-Gated Event Room
+            </span>
 
-          {/* ARENA TAB */}
-          {activeTab === 'arena' && (
-            <motion.div
-              key="arena"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="flex flex-col h-[calc(100vh-160px)]"
-            >
-              {/* Messages area */}
-              <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4">
-                <div className="max-w-2xl mx-auto space-y-4">
-                  {/* Organizer updates */}
-                  {updates.length > 0 && (
-                    <div className="space-y-2 mb-6">
-                      <p className="font-sans text-xs font-semibold text-[#A09890] uppercase tracking-wider">
-                        From the organizer
-                      </p>
-                      {updates.map((update, i) => (
-                        <OrganizerUpdateCard key={update.id} update={update} index={i} />
-                      ))}
+            <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-white mb-3">
+              Scan into {event.title}
+            </h2>
+
+            <p className="font-sans text-sm text-[#475569] dark:text-[#94A3B8] max-w-md mx-auto mb-8 leading-relaxed">
+              Attendee profiles and spatial proximity remain strictly confidential until you verify your physical entry with a QR pass or 6-digit room PIN.
+            </p>
+
+            {/* Anonymized Headcount Silhouette Preview (ZERO NAMES, PROFILES OR SKILLS IN DOM) */}
+            <div className="rounded-[14px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] p-4 mb-8 flex items-center justify-between max-w-md mx-auto">
+              <div className="flex items-center gap-2">
+                <div className="flex -space-x-2">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="w-8 h-8 rounded-full bg-[#CBD5E1] dark:bg-[#353945] border-2 border-white dark:border-[#1A1C23] flex items-center justify-center text-[10px] font-bold text-white"
+                    >
+                      ?
                     </div>
-                  )}
-
-                  {/* Messages */}
-                  <div className="space-y-4">
-                    {messages.map((msg, i) => (
-                      <MessageBubble
-                        key={msg.id}
-                        message={msg}
-                        index={i}
-                        isOwn={msg.senderId === 'user-current'}
-                      />
-                    ))}
-                  </div>
-                  <div ref={messagesEndRef} />
+                  ))}
                 </div>
+                <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8] ml-2">
+                  {event.attendeeCount || 84} Attendees in room
+                </span>
               </div>
+              <span className="font-mono text-[10px] text-[#F59E0B] uppercase font-semibold">
+                ● Encrypted
+              </span>
+            </div>
 
-              {/* Composer */}
-              <div className="px-4 md:px-6 py-3 border-t border-[#EFE9DE] bg-[#F7F4EE]">
-                <div className="max-w-2xl mx-auto">
-                  <MessageComposer onSend={handleSendMessage} />
-                </div>
-              </div>
-            </motion.div>
-          )}
-
-          {/* DETAILS TAB */}
-          {activeTab === 'details' && (
-            <motion.div
-              key="details"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
-              className="px-4 md:px-6 py-6 max-w-2xl"
-            >
-              {/* Cover color block */}
-              <div
-                className="h-24 rounded-xl mb-6 relative overflow-hidden"
-                style={{ backgroundColor: event.coverColor }}
+            {/* Primary Action Buttons */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center mb-8 max-w-md mx-auto">
+              <Button
+                variant="accent"
+                size="lg"
+                fullWidth
+                onClick={() => setIsQRModalOpen(true)}
               >
-                <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 30% 50%, rgba(247,244,238,0.5) 0%, transparent 60%)' }} />
-              </div>
+                <QrCode size={18} />
+                <span>Scan Venue QR Code</span>
+              </Button>
 
-              {/* Info grid */}
-              <div className="grid grid-cols-2 gap-4 mb-8 p-4 bg-[#EFE9DE] rounded-xl">
-                <div>
-                  <p className="font-sans text-xs text-[#A09890] uppercase tracking-wider mb-1">Date</p>
-                  <p className="font-sans text-sm font-medium text-[#242321]">{event.date}</p>
+              <Button
+                variant="secondary"
+                size="lg"
+                fullWidth
+                onClick={handleCheckInSuccess}
+              >
+                <Sparkles size={16} className="text-[#F59E0B]" />
+                <span>Simulate 1-Click Join</span>
+              </Button>
+            </div>
+
+            {/* 6-Digit Room PIN Input */}
+            <form
+              onSubmit={handlePinSubmit}
+              className="pt-6 border-t border-[#E2E4E9] dark:border-[#23262F] max-w-sm mx-auto"
+            >
+              <label className="block font-mono text-[11px] uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] mb-2 font-semibold">
+                Or enter 6-digit room PIN
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  placeholder="e.g. 849201"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  className="flex-1 px-4 py-2.5 rounded-[8px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] font-mono text-sm text-[#0F172A] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B]"
+                />
+                <Button variant="primary" size="md" type="submit">
+                  Enter
+                </Button>
+              </div>
+              {pinError && (
+                <p className="font-mono text-xs text-[#EF4444] mt-2">
+                  Please enter a valid 6-digit PIN.
+                </p>
+              )}
+            </form>
+          </motion.div>
+        ) : (
+          /* ═════════════════════════════════════════════════════════════════════
+              CHANGE 2 — POST-ENTRY UNLOCKED (ATTENDEE DISCOVERY UNLOCKED)
+             ═════════════════════════════════════════════════════════════════════ */
+          <div>
+            {/* 3-Mode View Switcher Tabs */}
+            <div className="flex items-center gap-1.5 bg-[#F1F5F9] dark:bg-[#111217] p-1 rounded-[10px] border border-[#E2E8F0] dark:border-[#23262F] w-fit mb-8 shadow-2xs">
+              <button
+                onClick={() => setActiveTab('room')}
+                className={[
+                  'flex items-center gap-2 px-4 py-2 rounded-[8px] font-mono text-xs uppercase tracking-wider transition-all cursor-pointer',
+                  activeTab === 'room'
+                    ? 'bg-white dark:bg-[#1A1C23] text-[#0F172A] dark:text-white font-bold shadow-xs'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white',
+                ].join(' ')}
+              >
+                <Users size={14} className={activeTab === 'room' ? 'text-[#F59E0B]' : ''} />
+                <span>In The Room ({attendees.length})</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('spatial')}
+                className={[
+                  'flex items-center gap-2 px-4 py-2 rounded-[8px] font-mono text-xs uppercase tracking-wider transition-all cursor-pointer',
+                  activeTab === 'spatial'
+                    ? 'bg-[#0F172A] dark:bg-[#F59E0B] text-white dark:text-[#0B0B0E] font-bold shadow-xs'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white',
+                ].join(' ')}
+              >
+                <Compass size={14} className={activeTab === 'spatial' ? 'text-[#F59E0B] dark:text-[#0B0B0E]' : ''} />
+                <span>Spatial Arena (3D)</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('stage')}
+                className={[
+                  'flex items-center gap-2 px-4 py-2 rounded-[8px] font-mono text-xs uppercase tracking-wider transition-all cursor-pointer',
+                  activeTab === 'stage'
+                    ? 'bg-white dark:bg-[#1A1C23] text-[#0F172A] dark:text-white font-bold shadow-xs'
+                    : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white',
+                ].join(' ')}
+              >
+                <Radio size={14} className={activeTab === 'stage' ? 'text-[#F59E0B]' : ''} />
+                <span>Stage & Chat</span>
+              </button>
+            </div>
+
+            {/* Tab 1: Attendee Cards Grid */}
+            {activeTab === 'room' && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="font-mono text-xs uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] font-semibold">
+                    Attendees checked into this room
+                  </span>
+                  <span className="font-mono text-xs text-[#94A3B8] dark:text-[#64748B]">
+                    Tap avatar to open context dossier
+                  </span>
                 </div>
-                <div>
-                  <p className="font-sans text-xs text-[#A09890] uppercase tracking-wider mb-1">Time</p>
-                  <p className="font-sans text-sm font-medium text-[#242321]">{event.startTime} – {event.endTime}</p>
+
+                <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {attendees.map((person, idx) => {
+                    const status = connectedIds.includes(person.id)
+                      ? 'connected'
+                      : pendingIds.includes(person.id)
+                      ? 'pending'
+                      : 'none';
+
+                    return (
+                      <PersonCard
+                        key={person.id}
+                        person={person}
+                        connectionStatus={status}
+                        onConnect={handleConnect}
+                        onViewProfile={handleOpenDossier}
+                        index={idx}
+                      />
+                    );
+                  })}
                 </div>
-                <div>
-                  <p className="font-sans text-xs text-[#A09890] uppercase tracking-wider mb-1">Location</p>
-                  <p className="font-sans text-sm font-medium text-[#242321]">{event.location}</p>
-                </div>
-                <div>
-                  <p className="font-sans text-xs text-[#A09890] uppercase tracking-wider mb-1">Attendees</p>
-                  <p className="font-sans text-sm font-medium text-[#242321]">
-                    {event.attendeeCount}{event.maxAttendees ? ` / ${event.maxAttendees}` : ''}
+              </div>
+            )}
+
+            {/* Tab 2: Spatial 2.5D Presence Canvas */}
+            {activeTab === 'spatial' && (
+              <div className="space-y-6">
+                <SpatialPresenceCanvas
+                  attendees={attendees}
+                  currentUserId={currentUser.id}
+                  onSelectPerson={handleOpenDossier}
+                  selectedPersonId={selectedPerson?.id}
+                />
+
+                <div className="rounded-[14px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-5">
+                  <h3 className="font-display text-base font-bold text-[#0F172A] dark:text-white mb-1">
+                    How Spatial Presence Works
+                  </h3>
+                  <p className="font-sans text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                    Attendees automatically form proximity clusters based on their craft and discussion topics (e.g. Design Systems, AI Architecture, Frontend, Founders). Hover over any node to view their active topic and click to open their dossier.
                   </p>
                 </div>
               </div>
+            )}
 
-              {/* Description */}
-              <div className="mb-8">
-                <h2 className="font-serif text-xl text-[#242321] mb-3">About</h2>
-                <p className="font-sans text-sm text-[#55514A] leading-relaxed">{event.description}</p>
-              </div>
+            {/* Tab 3: Stage Broadcast & Room Messages */}
+            {activeTab === 'stage' && (
+              <div className="grid lg:grid-cols-12 gap-6">
+                {/* Left: Live Stage Broadcast */}
+                <div className="lg:col-span-6 rounded-[16px] bg-[#111217] text-white border border-[#23262F] p-6 shadow-xl">
+                  <div className="flex items-center gap-2 mb-4">
+                    <span className="w-2 h-2 rounded-full bg-[#EF4444] live-beacon" />
+                    <span className="font-mono text-xs font-bold text-[#EF4444] uppercase tracking-wider">
+                      Live Stage Broadcast
+                    </span>
+                  </div>
 
-              {/* Tags */}
-              <div className="mb-8">
-                <h3 className="font-sans text-xs font-semibold text-[#A09890] uppercase tracking-wider mb-3">Topics</h3>
-                <div className="flex flex-wrap gap-2">
-                  {event.tags.map((tag) => (
-                    <SkillTag key={tag} skill={tag} />
-                  ))}
-                </div>
-              </div>
+                  <h2 className="font-display text-2xl font-bold text-white mb-2">
+                    Main Stage — Keynote & Panel
+                  </h2>
+                  <p className="font-sans text-xs text-[#94A3B8] leading-relaxed mb-6">
+                    "Scaling Design Tokens Across Multi-Platform Codebases in 2026"
+                  </p>
 
-              {/* Organizer */}
-              <div className="border-t border-[#EFE9DE] pt-6">
-                <h3 className="font-sans text-xs font-semibold text-[#A09890] uppercase tracking-wider mb-3">Organizer</h3>
-                <div className="flex items-center gap-3">
-                  <Avatar
-                    initials={event.organizerName.split(' ').map((n) => n[0]).join('')}
-                    color="#C86B4A"
-                    size="md"
-                  />
-                  <div>
-                    <p className="font-sans text-sm font-semibold text-[#242321]">{event.organizerName}</p>
-                    <p className="font-sans text-xs text-[#7A756D]">{event.category} events</p>
+                  <div className="rounded-[12px] bg-[#0B0B0E] p-4 border border-[#23262F] space-y-3 font-mono text-xs">
+                    <div className="flex items-center justify-between text-[#94A3B8] pb-2 border-b border-[#23262F]">
+                      <span>Moderator</span>
+                      <span className="text-white font-bold">Ishita Rao (Zepto)</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#94A3B8] pb-2 border-b border-[#23262F]">
+                      <span>Panelists</span>
+                      <span className="text-white">Aarav Mehta, Dev Patel</span>
+                    </div>
+                    <div className="flex items-center justify-between text-[#94A3B8]">
+                      <span>Audience Q&A</span>
+                      <span className="text-[#F59E0B]">Open Floor (15m left)</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Private / Access code */}
-              {event.isPrivate && event.accessCode && (
-                <div className="mt-6 p-4 bg-[#F8F0DE] border border-[#D4A24C]/30 rounded-xl">
-                  <p className="font-sans text-xs font-semibold text-[#9B7218] uppercase tracking-wider mb-1">Access Code</p>
-                  <p className="font-serif text-2xl text-[#242321] tracking-widest">{event.accessCode}</p>
+                {/* Right: Live Room Chat */}
+                <div className="lg:col-span-6 rounded-[16px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] flex flex-col h-[480px] shadow-xs">
+                  <div className="px-5 py-3.5 border-b border-[#E2E4E9] dark:border-[#23262F] flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle size={15} className="text-[#F59E0B]" />
+                      <span className="font-display text-sm font-bold text-[#0F172A] dark:text-white">
+                        Room Discussion
+                      </span>
+                    </div>
+                    <span className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+                      {messages.length} messages
+                    </span>
+                  </div>
+
+                  {/* Messages Scroll Area */}
+                  <div className="flex-1 p-4 overflow-y-auto space-y-3">
+                    {messages.map((msg) => (
+                      <div
+                        key={msg.id}
+                        className="p-3 rounded-[10px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] shadow-2xs"
+                      >
+                        <div className="flex items-center justify-between mb-1 font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8]">
+                          <span className="font-bold text-[#0F172A] dark:text-white">@{msg.senderName}</span>
+                          <span>{msg.timestamp}</span>
+                        </div>
+                        <p className="font-sans text-xs text-[#334155] dark:text-[#CBD5E1]">{msg.content}</p>
+                      </div>
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </div>
+
+                  {/* Message Composer */}
+                  <form onSubmit={handleSendMessage} className="p-3 border-t border-[#E2E4E9] dark:border-[#23262F] bg-[#FAFAFC] dark:bg-[#181A22] flex gap-2">
+                    <input
+                      type="text"
+                      value={newMessage}
+                      onChange={(e) => setNewMessage(e.target.value)}
+                      placeholder="Drop a note in the room..."
+                      className="flex-1 px-3.5 py-2 rounded-[8px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] font-sans text-xs text-[#0F172A] dark:text-white focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B]"
+                    />
+                    <Button variant="primary" size="sm" type="submit">
+                      <Send size={13} />
+                    </Button>
+                  </form>
                 </div>
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Person profile modal */}
-      <PersonModal
+      {/* Holographic QR Pass Modal */}
+      <QRPortalModal
+        isOpen={isQRModalOpen}
+        onClose={() => setIsQRModalOpen(false)}
+        event={event}
+        onCheckInSuccess={handleCheckInSuccess}
+      />
+
+      {/* Attendee Dossier Drawer */}
+      <PersonSheet
         person={selectedPerson}
-        isOpen={isModalOpen}
-        onClose={() => { setIsModalOpen(false); setSelectedPerson(null); }}
+        isOpen={isSheetOpen}
+        onClose={() => setIsSheetOpen(false)}
         onConnect={handleConnect}
+        connectionStatus={
+          selectedPerson
+            ? connectedIds.includes(selectedPerson.id)
+              ? 'connected'
+              : pendingIds.includes(selectedPerson.id)
+              ? 'pending'
+              : 'none'
+            : 'none'
+        }
+        sharedEventTitle={event.title}
       />
     </div>
   );

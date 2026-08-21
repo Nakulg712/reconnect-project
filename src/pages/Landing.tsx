@@ -1,408 +1,407 @@
-import React, { useRef } from 'react';
-import { motion, useInView } from 'framer-motion';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Calendar, Users, MessageCircle, Zap } from 'lucide-react';
-import { Avatar } from '../components/common/Avatar';
-import { SkillTag } from '../components/common/SkillTag';
+import { motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowRight,
+  Users,
+  MessageCircle,
+  MapPin,
+  Sparkles,
+  QrCode,
+  Orbit,
+  Layers,
+} from 'lucide-react';
+import Hero35 from '../components/home/Hero35';
+import { ShaderCard } from '../components/ui/shader-card';
+import { RotatingCards, type RotatingCardItem } from '../components/ui/rotating-cards';
 import { Button } from '../components/common/Button';
+import { StatusBadge } from '../components/common/StatusBadge';
+import { QRPortalModal } from '../components/events/QRPortalModal';
+import { mockEvents } from '../data/mockEvents';
 
-const HeroComposition: React.FC = () => (
-  <div className="relative w-full h-[380px] md:h-[440px] select-none pointer-events-none">
-    {/* Background subtle grid */}
-    <div
-      className="absolute inset-0 opacity-[0.04]"
-      style={{
-        backgroundImage: `radial-gradient(circle, #242321 1px, transparent 1px)`,
-        backgroundSize: '28px 28px',
-      }}
-    />
-
-    {/* Main event card */}
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6, delay: 0.3 }}
-      className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[260px] bg-[#F7F4EE] border border-[#DDD8CF] rounded-xl overflow-hidden shadow-[0_12px_40px_-8px_rgba(36,35,33,0.14)]"
-    >
-      <div className="h-24 bg-[#C86B4A] relative">
-        <div className="absolute inset-0 opacity-10" style={{ backgroundImage: 'radial-gradient(circle at 30% 50%, rgba(247,244,238,0.5) 0%, transparent 60%)' }} />
-        <div className="absolute top-3 left-3">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-sans font-semibold bg-[#C86B4A] text-[#F7F4EE] border border-white/20">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#F7F4EE] live-dot" />
-            LIVE
-          </span>
-        </div>
-        <div className="absolute bottom-3 right-3">
-          <span className="font-sans text-xs text-white/70 bg-black/20 px-2 py-0.5 rounded">Design</span>
-        </div>
-      </div>
-      <div className="p-3">
-        <h4 className="font-serif text-sm text-[#242321] mb-2">Design Systems Summit</h4>
-        <div className="flex items-center gap-1.5 mb-2">
-          <Calendar size={11} className="text-[#A09890]" />
-          <span className="font-sans text-xs text-[#7A756D]">Aug 18, 2026 · 10:00 AM</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="flex -space-x-1.5">
-            {[
-              { i: 'IR', c: '#879B7A' },
-              { i: 'AM', c: '#C86B4A' },
-              { i: 'PS', c: '#E39A7C' },
-              { i: 'RK', c: '#D4A24C' },
-            ].map(({ i, c }) => (
-              <Avatar key={i} initials={i} color={c} size="xs" className="ring-2 ring-[#F7F4EE]" />
-            ))}
-          </div>
-          <span className="font-sans text-xs text-[#7A756D]">84 attending</span>
-        </div>
-      </div>
-    </motion.div>
-
-    {/* Person chip — top left */}
-    <motion.div
-      initial={{ opacity: 0, x: -20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, delay: 0.5 }}
-      className="absolute top-8 left-4 md:left-12 flex items-center gap-2.5 bg-[#F7F4EE] border border-[#DDD8CF] rounded-xl px-3 py-2 shadow-sm"
-    >
-      <Avatar initials="IR" color="#879B7A" size="sm" />
-      <div>
-        <p className="font-sans text-xs font-semibold text-[#242321]">Ishita Rao</p>
-        <p className="font-sans text-[10px] text-[#7A756D]">Design Systems Lead</p>
-      </div>
-    </motion.div>
-
-    {/* Skill tags — top right */}
-    <motion.div
-      initial={{ opacity: 0, x: 20 }}
-      animate={{ opacity: 1, x: 0 }}
-      transition={{ duration: 0.5, delay: 0.6 }}
-      className="absolute top-10 right-4 md:right-12 flex flex-col gap-1.5"
-    >
-      <SkillTag skill="Figma" variant="sage" />
-      <SkillTag skill="Design Tokens" variant="default" />
-      <SkillTag skill="TypeScript" variant="default" />
-    </motion.div>
-
-    {/* Connection indicator — bottom left */}
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.7 }}
-      className="absolute bottom-8 left-4 md:left-12 bg-[#EBF0E8] border border-[#879B7A]/30 rounded-xl px-3 py-2"
-    >
-      <div className="flex items-center gap-1.5 mb-1">
-        <Users size={11} className="text-[#63735C]" />
-        <span className="font-sans text-[10px] font-semibold text-[#63735C] uppercase tracking-wide">New connection</span>
-      </div>
-      <div className="flex items-center gap-2">
-        <Avatar initials="AM" color="#C86B4A" size="xs" />
-        <span className="font-sans text-xs text-[#242321] font-medium">Aarav Mehta</span>
-      </div>
-    </motion.div>
-
-    {/* Message snippet — bottom right */}
-    <motion.div
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.8 }}
-      className="absolute bottom-10 right-4 md:right-12 max-w-[160px] bg-[#F7F4EE] border border-[#DDD8CF] rounded-xl px-3 py-2 shadow-sm"
-    >
-      <div className="flex items-start gap-1.5">
-        <MessageCircle size={11} className="text-[#C86B4A] mt-0.5 flex-shrink-0" />
-        <div>
-          <p className="font-sans text-[10px] font-semibold text-[#C86B4A] mb-0.5">Aarav</p>
-          <p className="font-sans text-[10px] text-[#55514A] leading-snug">
-            "Anyone working with design tokens in production?"
-          </p>
-        </div>
-      </div>
-    </motion.div>
-  </div>
-);
-
-const ProblemSection: React.FC = () => {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-100px' });
-
-  const moments = [
-    {
-      time: 'During the event',
-      headline: 'You meet someone interesting.',
-      detail: 'Quick conversation, exchanged LinkedIn requests, moved on to the next talk.',
-      accent: '#879B7A',
-    },
-    {
-      time: 'The next day',
-      headline: 'You remember their face. Not their name.',
-      detail: 'You scroll through 40 LinkedIn notifications. None of them feel meaningful.',
-      accent: '#D4A24C',
-    },
-    {
-      time: 'A week later',
-      headline: 'The WhatsApp group is silent.',
-      detail: 'The conversation never started. The connection is just another contact in a list.',
-      accent: '#C86B4A',
-    },
-  ];
-
-  return (
-    <section ref={ref} className="py-20 md:py-28 border-t border-[#EFE9DE]">
-      <div className="max-w-5xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5 }}
-          className="mb-14"
-        >
-          <p className="font-sans text-sm font-medium text-[#C86B4A] mb-3 tracking-wide uppercase">The problem</p>
-          <h2 className="font-serif text-3xl md:text-4xl text-[#242321] leading-tight max-w-lg">
-            An event ends.<br />The connections shouldn't.
-          </h2>
-        </motion.div>
-
-        <div className="grid md:grid-cols-3 gap-0 md:gap-0 divide-y md:divide-y-0 md:divide-x divide-[#EFE9DE]">
-          {moments.map(({ time, headline, detail, accent }, i) => (
-            <motion.div
-              key={time}
-              initial={{ opacity: 0, y: 12 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: 0.1 + i * 0.1 }}
-              className="py-8 md:py-0 md:px-8 first:md:pl-0 last:md:pr-0"
-            >
-              <div
-                className="w-8 h-0.5 mb-4 rounded-full"
-                style={{ backgroundColor: accent }}
-              />
-              <p className="font-sans text-xs font-semibold text-[#A09890] uppercase tracking-wider mb-2">{time}</p>
-              <p className="font-serif text-lg text-[#242321] mb-2 leading-snug">{headline}</p>
-              <p className="font-sans text-sm text-[#7A756D] leading-relaxed">{detail}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
-
-const HowItWorks: React.FC = () => {
-  const ref = useRef(null);
-  const inView = useInView(ref, { once: true, margin: '-100px' });
-
-  const steps = [
-    {
-      number: '01',
-      action: 'Join',
-      description: 'Scan the event QR code. You\'re in the room. No account setup friction.',
-      accent: '#879B7A',
-    },
-    {
-      number: '02',
-      action: 'Discover',
-      description: 'See who\'s in the room, what they build, and what they care about.',
-      accent: '#D4A24C',
-    },
-    {
-      number: '03',
-      action: 'Reconnect',
-      description: 'Keep conversations alive after the event ends. The context stays with the connection.',
-      accent: '#C86B4A',
-    },
-  ];
-
-  return (
-    <section ref={ref} className="py-20 md:py-28 bg-[#EFE9DE]">
-      <div className="max-w-5xl mx-auto px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={inView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5 }}
-          className="mb-14"
-        >
-          <p className="font-sans text-sm font-medium text-[#55514A] mb-3 tracking-wide uppercase">How it works</p>
-          <h2 className="font-serif text-3xl md:text-4xl text-[#242321] leading-tight">
-            Three steps.<br />One room.
-          </h2>
-        </motion.div>
-
-        <div className="grid md:grid-cols-3 gap-8">
-          {steps.map(({ number, action, description, accent }, i) => (
-            <motion.div
-              key={number}
-              initial={{ opacity: 0, y: 16 }}
-              animate={inView ? { opacity: 1, y: 0 } : {}}
-              transition={{ duration: 0.4, delay: 0.1 + i * 0.12 }}
-              className="relative"
-            >
-              <div className="flex items-start gap-4">
-                <span
-                  className="font-serif text-5xl leading-none font-normal opacity-20"
-                  style={{ color: accent }}
-                >
-                  {number}
-                </span>
-                <div className="pt-2">
-                  <h3 className="font-serif text-xl text-[#242321] mb-2">{action}</h3>
-                  <p className="font-sans text-sm text-[#7A756D] leading-relaxed">{description}</p>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
+const JOURNEY_STEPS = [
+  {
+    step: '01',
+    stamp: 'AT THE GATHERING',
+    headline: 'Zero-Friction Scan In',
+    body: 'Walk up to any screen or badge, point your camera, and enter the active room in < 800ms. No app downloads, no password walls.',
+    icon: QrCode,
+    accent: 'text-[#F59E0B]',
+    bg: 'bg-[#FFFBEB] dark:bg-[#F59E0B]/10',
+    border: 'border-[#FDE68A] dark:border-[#F59E0B]/30',
+    restingTilt: -2.2,
+    restingY: 6,
+    paddingClass: 'p-6 pb-7',
+  },
+  {
+    step: '02',
+    stamp: 'IN THE ROOM',
+    headline: 'Spatial Proximity Discovery',
+    body: 'See who is in the room clustered by topic and craft. Instantly discover attendees with shared interests and mutual acquaintances.',
+    icon: Users,
+    accent: 'text-[#8B5CF6]',
+    bg: 'bg-[#F5F3FF] dark:bg-[#8B5CF6]/10',
+    border: 'border-[#DDD6FE] dark:border-[#8B5CF6]/30',
+    restingTilt: 1.8,
+    restingY: -10,
+    paddingClass: 'p-6 pt-7 pb-6',
+  },
+  {
+    step: '03',
+    stamp: 'THE IRL SPARK',
+    headline: '1-Second Memory Stamp',
+    body: 'Met someone great? Attach a private memory note so you never forget why you connected.',
+    icon: Sparkles,
+    accent: 'text-[#EC4899]',
+    bg: 'bg-[#FDF2F8] dark:bg-[#EC4899]/10',
+    border: 'border-[#FBCFE8] dark:border-[#EC4899]/30',
+    restingTilt: -1.6,
+    restingY: 10,
+    paddingClass: 'p-6 pb-8',
+  },
+  {
+    step: '04',
+    stamp: 'AFTER THE EVENT',
+    headline: 'Context-Permanent Threads',
+    body: 'When you open your messages days later, the event, timestamp, and discussion topics remain permanently embedded.',
+    icon: MessageCircle,
+    accent: 'text-[#10B981]',
+    bg: 'bg-[#ECFDF5] dark:bg-[#10B981]/10',
+    border: 'border-[#A7F3D0] dark:border-[#10B981]/30',
+    restingTilt: 2.4,
+    restingY: -6,
+    paddingClass: 'p-6 pt-8 pb-6',
+  },
+];
 
 export const Landing: React.FC = () => {
   const navigate = useNavigate();
+  const shouldReduceMotion = useReducedMotion();
+  const [hoveredStage, setHoveredStage] = useState<string | null>(null);
+  const [stageViewMode, setStageViewMode] = useState<'3d-orbit' | 'loose-stack'>('3d-orbit');
+  const [roomCode, setRoomCode] = useState('');
+  const [isQRModalOpen, setIsQRModalOpen] = useState(false);
+  const liveEvent = mockEvents[0]; // Design Systems Summit
+
+  const handleJoinByCode = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!roomCode.trim()) return;
+    navigate(`/events/evt-001`);
+  };
+
+  // 3D Rotating Card Items
+  const rotatingStageItems: RotatingCardItem[] = JOURNEY_STEPS.map((step) => {
+    const Icon = step.icon;
+    return {
+      id: step.step,
+      content: (
+        <div className="p-6 flex flex-col justify-between h-full bg-white dark:bg-[#111217] rounded-[18px]">
+          <div>
+            <div className="flex items-center justify-between mb-4">
+              <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-white bg-[#F1F5F9] dark:bg-[#1A1C23] px-2.5 py-0.5 rounded-[4px] border border-[#E2E8F0] dark:border-[#23262F]">
+                STAGE {step.step}
+              </span>
+              <div className={`w-8 h-8 rounded-[8px] ${step.bg} ${step.border} border flex items-center justify-center`}>
+                <Icon className={`w-4 h-4 ${step.accent}`} />
+              </div>
+            </div>
+            <span className="font-mono text-[10px] uppercase tracking-widest text-[#F59E0B] font-bold block mb-1">
+              {step.stamp}
+            </span>
+            <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-white mb-2 leading-snug">
+              {step.headline}
+            </h3>
+            <p className="font-sans text-xs sm:text-[13px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+              {step.body}
+            </p>
+          </div>
+        </div>
+      ),
+    };
+  });
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE]">
-      {/* Minimal header */}
-      <header className="flex items-center justify-between px-6 py-5 border-b border-[#EFE9DE] max-w-6xl mx-auto">
-        <span className="font-serif text-xl text-[#242321] tracking-tight">reconnect</span>
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/explore')}>
-            Explore events
-          </Button>
-          <Button variant="outline" size="sm" onClick={() => navigate('/create-event')}>
-            Create event
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-[#FAFAFC] dark:bg-[#0B0B0E] text-[#0F172A] dark:text-[#F8FAFC] selection:bg-[#F59E0B]/20 selection:text-[#B45309] overflow-x-hidden transition-colors">
+      {/* 3D Animated Hero (Watermelon UI Hero35 Component with Cinematic Atmosphere) */}
+      <Hero35 onOpenQRScan={() => setIsQRModalOpen(true)} />
 
-      {/* Hero */}
-      <section className="max-w-6xl mx-auto px-6 pt-16 md:pt-24 pb-0">
-        <div className="grid md:grid-cols-2 gap-12 md:gap-16 items-start">
-          {/* Copy */}
+      {/* 6-Digit Room PIN Fast-Track Entry Section with ShaderCard Spotlight */}
+      <section className="py-12 bg-white dark:bg-[#111217] border-y border-[#E2E4E9] dark:border-[#23262F]">
+        <div className="max-w-4xl mx-auto px-6 flex flex-col md:flex-row items-center justify-between gap-6">
           <div>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.4, delay: 0.1 }}
-              className="inline-flex items-center gap-2 bg-[#EFE9DE] border border-[#DDD8CF] rounded-full px-3 py-1 mb-6"
-            >
-              <Zap size={12} className="text-[#C86B4A]" />
-              <span className="font-sans text-xs text-[#55514A] font-medium">Event-based networking, redesigned</span>
-            </motion.div>
-
-            <motion.h1
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              className="font-serif text-4xl md:text-5xl lg:text-6xl text-[#242321] leading-[1.1] mb-6"
-            >
-              Good conversations
-              <br />
-              <em className="not-italic text-[#C86B4A]">shouldn't</em> disappear.
-            </motion.h1>
-
-            <motion.p
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-              className="font-sans text-base md:text-lg text-[#7A756D] leading-relaxed mb-8 max-w-md"
-            >
-              Reconnect keeps the people, context, and conversations from your events alive — long after everyone leaves the room.
-            </motion.p>
-
-            <motion.div
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              className="flex flex-wrap gap-3"
-            >
-              <Button
-                variant="terracotta"
-                size="lg"
-                onClick={() => navigate('/explore')}
-                aria-label="Explore events"
-              >
-                Explore events
-                <ArrowRight size={16} />
-              </Button>
-              <Button
-                variant="outline"
-                size="lg"
-                onClick={() => navigate('/create-event')}
-                aria-label="Create an event"
-              >
-                Create an event
-              </Button>
-            </motion.div>
-
-            {/* Social proof */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5, delay: 0.6 }}
-              className="mt-8 flex items-center gap-3"
-            >
-              <div className="flex -space-x-2">
-                {[
-                  { i: 'AM', c: '#C86B4A' },
-                  { i: 'IR', c: '#879B7A' },
-                  { i: 'RK', c: '#D4A24C' },
-                  { i: 'NS', c: '#A9A3B8' },
-                ].map(({ i, c }) => (
-                  <Avatar key={i} initials={i} color={c} size="xs" className="ring-2 ring-[#F7F4EE]" />
-                ))}
-              </div>
-              <p className="font-sans text-xs text-[#7A756D]">
-                <span className="font-semibold text-[#242321]">380+</span> connections made across 24 events
-              </p>
-            </motion.div>
+            <span className="font-mono text-xs uppercase tracking-wider text-[#F59E0B] font-bold block mb-1">
+              ● Fast-Track Room Check-in
+            </span>
+            <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-white">
+              Already at an event? Enter your 6-digit room PIN
+            </h3>
           </div>
 
-          {/* Hero visual */}
-          <div>
-            <HeroComposition />
-          </div>
+          <form onSubmit={handleJoinByCode} className="flex items-center gap-2.5 w-full md:w-auto">
+            <input
+              type="text"
+              placeholder="e.g. 849201"
+              value={roomCode}
+              onChange={(e) => setRoomCode(e.target.value)}
+              className="w-full md:w-56 px-4 py-2.5 rounded-[8px] bg-[#FAFAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] font-mono text-sm text-[#0F172A] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B] shadow-2xs"
+            />
+            <Button variant="primary" size="md" type="submit">
+              Join Room
+            </Button>
+          </form>
         </div>
       </section>
 
-      {/* Problem section */}
-      <ProblemSection />
+      {/* The 4-Stage Visual Narrative Section — React Bits 3D Rotating Cards Carousel & Loose Stack */}
+      <section className="py-24 max-w-6xl mx-auto px-6 md:px-10 overflow-visible">
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-[6px] bg-[#F1F5F9] dark:bg-[#1A1C23] text-[#475569] dark:text-[#94A3B8] font-mono text-xs uppercase tracking-wider font-semibold border border-[#E2E8F0] dark:border-[#23262F] mb-3">
+            The Architecture of Connection
+          </span>
+          <h2 className="font-display text-3xl sm:text-4xl font-extrabold text-[#0F172A] dark:text-white leading-tight mb-4">
+            Designed for the energy of the room and the clarity of the morning after.
+          </h2>
 
-      {/* How it works */}
-      <HowItWorks />
+          {/* Interactive Mode Switcher: 3D Orbit vs Loose Stack */}
+          <div className="inline-flex items-center p-1 rounded-[10px] bg-[#F1F5F9] dark:bg-[#111217] border border-[#E2E8F0] dark:border-[#23262F] gap-1">
+            <button
+              onClick={() => setStageViewMode('3d-orbit')}
+              className={[
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] font-mono text-xs font-bold transition-all cursor-pointer',
+                stageViewMode === '3d-orbit'
+                  ? 'bg-white dark:bg-[#1A1C23] text-[#0F172A] dark:text-[#F59E0B] shadow-xs'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white',
+              ].join(' ')}
+            >
+              <Orbit size={13} className={stageViewMode === '3d-orbit' ? 'text-[#F59E0B]' : ''} />
+              <span>3D Circular Orbit</span>
+            </button>
 
-      {/* CTA section */}
-      <section className="py-20 md:py-28">
-        <div className="max-w-2xl mx-auto px-6 text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.5 }}
+            <button
+              onClick={() => setStageViewMode('loose-stack')}
+              className={[
+                'flex items-center gap-1.5 px-3 py-1.5 rounded-[7px] font-mono text-xs font-bold transition-all cursor-pointer',
+                stageViewMode === 'loose-stack'
+                  ? 'bg-white dark:bg-[#1A1C23] text-[#0F172A] dark:text-[#F59E0B] shadow-xs'
+                  : 'text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white',
+              ].join(' ')}
+            >
+              <Layers size={13} className={stageViewMode === 'loose-stack' ? 'text-[#F59E0B]' : ''} />
+              <span>Loose Card Stack</span>
+            </button>
+          </div>
+        </div>
+
+        {/* View Mode 1: 3D Draggable Rotating Cards Carousel */}
+        {stageViewMode === '3d-orbit' ? (
+          <div className="w-full flex justify-center py-2">
+            <RotatingCards
+              items={rotatingStageItems}
+              radius={380}
+              cardWidth={300}
+              cardHeight={320}
+              autoPlay={true}
+              autoPlaySpeed={10}
+              pauseOnHover={true}
+            />
+          </div>
+        ) : (
+          /* View Mode 2: 4 Stage Cards Scattered Stack with Tilt-Resolution Hover Motion */
+          <div
+            className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5 md:gap-6 py-4 items-start relative"
+            onMouseLeave={() => setHoveredStage(null)}
           >
-            <h2 className="font-serif text-3xl md:text-4xl text-[#242321] mb-4 leading-tight">
-              Ready to remember<br />who you met?
-            </h2>
-            <p className="font-sans text-sm text-[#7A756D] mb-8">
-              Find an event near you, or create one for your community.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-3 justify-center">
-              <Button variant="terracotta" size="lg" onClick={() => navigate('/explore')}>
-                Explore events
-                <ArrowRight size={16} />
-              </Button>
-              <Button variant="outline" size="lg" onClick={() => navigate('/create-event')}>
-                Organise an event
-              </Button>
+            {JOURNEY_STEPS.map((step) => {
+              const Icon = step.icon;
+              const isHovered = hoveredStage === step.step;
+              const isDimmed = hoveredStage !== null && !isHovered;
+
+              return (
+                <motion.div
+                  key={step.step}
+                  tabIndex={0}
+                  onMouseEnter={() => setHoveredStage(step.step)}
+                  onFocus={() => setHoveredStage(step.step)}
+                  onBlur={() => setHoveredStage(null)}
+                  animate={
+                    shouldReduceMotion
+                      ? {
+                          opacity: isDimmed ? 0.6 : 1,
+                          borderColor: isHovered ? '#F59E0B' : undefined,
+                        }
+                      : {
+                          rotate: isHovered ? 0 : isDimmed ? step.restingTilt * 1.15 : step.restingTilt,
+                          y: isHovered ? -18 : isDimmed ? step.restingY + 4 : step.restingY,
+                          scale: isHovered ? 1.05 : isDimmed ? 0.96 : 1,
+                          opacity: isDimmed ? 0.6 : 1,
+                          zIndex: isHovered ? 30 : 10,
+                        }
+                  }
+                  transition={{
+                    type: 'spring',
+                    stiffness: 320,
+                    damping: 22,
+                    mass: 0.9,
+                  }}
+                  className={[
+                    'rounded-[16px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F]',
+                    'flex flex-col justify-between shadow-xs cursor-pointer select-none',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]',
+                    'transition-colors relative origin-center',
+                    step.paddingClass,
+                  ].join(' ')}
+                  style={{
+                    boxShadow: isHovered
+                      ? '0 25px 50px -12px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 1)'
+                      : '0 4px 14px -3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.8)',
+                  }}
+                >
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="font-mono text-xs font-bold text-[#0F172A] dark:text-white bg-[#F1F5F9] dark:bg-[#1A1C23] px-2.5 py-0.5 rounded-[4px] border border-[#E2E8F0] dark:border-[#23262F]">
+                        STAGE {step.step}
+                      </span>
+                      <motion.div
+                        animate={{
+                          scale: isHovered && !shouldReduceMotion ? 1.2 : 1,
+                          rotate: isHovered && !shouldReduceMotion ? -step.restingTilt : 0,
+                        }}
+                        transition={{ type: 'spring', stiffness: 320, damping: 18 }}
+                        className={`w-8 h-8 rounded-[8px] ${step.bg} ${step.border} border flex items-center justify-center`}
+                      >
+                        <Icon className={`w-4 h-4 ${step.accent}`} />
+                      </motion.div>
+                    </div>
+                    <span className="font-mono text-[10px] uppercase tracking-widest text-[#94A3B8] font-bold block mb-1">
+                      {step.stamp}
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-[#0F172A] dark:text-white mb-2 leading-snug">
+                      {step.headline}
+                    </h3>
+                    <p className="font-sans text-xs sm:text-[13px] text-[#475569] dark:text-[#94A3B8] leading-relaxed">
+                      {step.body}
+                    </p>
+                  </div>
+                </motion.div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Featured Rooms Showcase with React Bits ShaderCard */}
+      <section className="py-16 bg-white dark:bg-[#111217] border-t border-[#E2E4E9] dark:border-[#23262F]">
+        <div className="max-w-6xl mx-auto px-6 md:px-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4">
+            <div>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-[6px] bg-[#FFFBEB] dark:bg-[#F59E0B]/10 text-[#B45309] dark:text-[#F59E0B] font-mono text-xs font-semibold border border-[#F59E0B]/30 mb-2">
+                Featured Rooms
+              </span>
+              <h2 className="font-display text-3xl font-extrabold text-[#0F172A] dark:text-white">
+                Gatherings happening this week
+              </h2>
             </div>
-          </motion.div>
+            <Button variant="secondary" onClick={() => navigate('/explore')}>
+              View All Rooms ({mockEvents.length}) <ArrowRight size={14} />
+            </Button>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {/* Top Event 1 rendered with animated ShaderCard */}
+            <ShaderCard
+              shaderVariant="amber-glow"
+              className="cursor-pointer min-h-[220px]"
+              onClick={() => navigate(`/events/${mockEvents[0].id}`)}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <StatusBadge status={mockEvents[0].status} size="sm" />
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#F59E0B] font-bold">
+                  {mockEvents[0].category} · Live Shader Room
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-white mb-2 line-clamp-1">
+                {mockEvents[0].title}
+              </h3>
+              <p className="font-mono text-xs text-white/75 flex items-center gap-1.5 mb-4">
+                <MapPin size={12} className="text-[#F59E0B]" />
+                <span className="truncate">{mockEvents[0].location}</span>
+              </p>
+              <div className="flex items-center justify-between pt-3 border-t border-white/15 font-mono text-xs text-white/80">
+                <span>{mockEvents[0].date}</span>
+                <span className="text-[#F59E0B] font-bold">Enter Room →</span>
+              </div>
+            </ShaderCard>
+
+            {/* Event 2 */}
+            <ShaderCard
+              shaderVariant="indigo-wave"
+              className="cursor-pointer min-h-[220px]"
+              onClick={() => navigate(`/events/${mockEvents[1].id}`)}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <StatusBadge status={mockEvents[1].status} size="sm" />
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#A5B4FC] font-bold">
+                  {mockEvents[1].category}
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-white mb-2 line-clamp-1">
+                {mockEvents[1].title}
+              </h3>
+              <p className="font-mono text-xs text-white/75 flex items-center gap-1.5 mb-4">
+                <MapPin size={12} className="text-[#6366F1]" />
+                <span className="truncate">{mockEvents[1].location}</span>
+              </p>
+              <div className="flex items-center justify-between pt-3 border-t border-white/15 font-mono text-xs text-white/80">
+                <span>{mockEvents[1].date}</span>
+                <span className="text-[#A5B4FC] font-bold">Enter Room →</span>
+              </div>
+            </ShaderCard>
+
+            {/* Event 3 */}
+            <ShaderCard
+              shaderVariant="emerald-spark"
+              className="cursor-pointer min-h-[220px]"
+              onClick={() => navigate(`/events/${mockEvents[2].id}`)}
+            >
+              <div className="flex items-center justify-between mb-3">
+                <StatusBadge status={mockEvents[2].status} size="sm" />
+                <span className="font-mono text-[10px] uppercase tracking-wider text-[#6EE7B7] font-bold">
+                  {mockEvents[2].category}
+                </span>
+              </div>
+              <h3 className="font-display text-lg font-bold text-white mb-2 line-clamp-1">
+                {mockEvents[2].title}
+              </h3>
+              <p className="font-mono text-xs text-white/75 flex items-center gap-1.5 mb-4">
+                <MapPin size={12} className="text-[#10B981]" />
+                <span className="truncate">{mockEvents[2].location}</span>
+              </p>
+              <div className="flex items-center justify-between pt-3 border-t border-white/15 font-mono text-xs text-white/80">
+                <span>{mockEvents[2].date}</span>
+                <span className="text-[#6EE7B7] font-bold">Enter Room →</span>
+              </div>
+            </ShaderCard>
+          </div>
         </div>
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[#EFE9DE] px-6 py-8 max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
-        <span className="font-serif text-lg text-[#242321]">reconnect</span>
-        <p className="font-sans text-xs text-[#A09890]">
-          The digital layer that keeps an event's human connections alive.
+      <footer className="py-12 border-t border-[#E2E4E9] dark:border-[#23262F] bg-white dark:bg-[#0B0B0E] text-center font-mono text-xs text-[#64748B] dark:text-[#94A3B8]">
+        <p className="mb-2 font-semibold">
+          Reconnect — Built for Indian Tech, Design & Founder Gatherings.
+        </p>
+        <p className="text-[11px] text-[#94A3B8] dark:text-[#64748B]">
+          Context is the product. Scoped to the room, not the ego.
         </p>
       </footer>
+
+      {/* QR Simulation Modal */}
+      <QRPortalModal
+        isOpen={isQRModalOpen}
+        onClose={() => setIsQRModalOpen(false)}
+        event={liveEvent}
+        onCheckInSuccess={() => navigate(`/events/${liveEvent.id}`)}
+      />
     </div>
   );
 };

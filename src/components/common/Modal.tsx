@@ -23,7 +23,6 @@ export const Modal: React.FC<ModalProps> = ({
   title,
   maxWidth = 'md',
 }) => {
-  // Close on Escape key
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -49,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 bg-[#242321]/40 backdrop-blur-[2px] z-40"
+            className="fixed inset-0 bg-[#0B0B0E]/60 backdrop-blur-xs z-40"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -60,32 +59,32 @@ export const Modal: React.FC<ModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label={title}
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-            className={`
-              fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4
-              pointer-events-none
-            `}
+            className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4 pointer-events-none"
           >
             <div
               className={`
                 relative w-full ${maxWidthClasses[maxWidth]}
-                bg-[#F7F4EE] rounded-xl border border-[#DDD8CF]
-                shadow-[0_24px_64px_-12px_rgba(36,35,33,0.2)]
-                pointer-events-auto
-                max-h-[90vh] overflow-y-auto
+                bg-white rounded-[18px] border border-[#E2E4E9]
+                shadow-2xl pointer-events-auto
+                max-h-[90vh] overflow-y-auto select-none
               `}
+              style={{
+                boxShadow:
+                  '0 25px 60px -15px rgba(15, 23, 42, 0.25), inset 0 1px 0 rgba(255, 255, 255, 1)',
+              }}
               onClick={(e) => e.stopPropagation()}
             >
               {title && (
-                <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-[#EFE9DE]">
-                  <h2 className="font-sans font-semibold text-[#242321] text-base">{title}</h2>
+                <div className="flex items-center justify-between px-6 pt-5 pb-3.5 border-b border-[#E2E4E9]">
+                  <h2 className="font-display font-bold text-[#0F172A] text-lg">{title}</h2>
                   <button
                     onClick={onClose}
                     aria-label="Close modal"
-                    className="w-7 h-7 flex items-center justify-center rounded text-[#7A756D] hover:text-[#242321] hover:bg-[#EFE9DE] transition-colors"
+                    className="w-7 h-7 flex items-center justify-center rounded-full text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors cursor-pointer"
                   >
                     <X size={16} />
                   </button>
@@ -95,7 +94,7 @@ export const Modal: React.FC<ModalProps> = ({
                 <button
                   onClick={onClose}
                   aria-label="Close modal"
-                  className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded text-[#7A756D] hover:text-[#242321] hover:bg-[#EFE9DE] transition-colors z-10"
+                  className="absolute top-4 right-4 w-7 h-7 flex items-center justify-center rounded-full text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors z-10 cursor-pointer"
                 >
                   <X size={16} />
                 </button>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { EventStatus } from '../../types';
+import type { EventStatus } from '../../types';
 import { cn } from '../../lib/utils';
 
 interface EventStatusBadgeProps {
@@ -8,9 +8,9 @@ interface EventStatusBadgeProps {
 }
 
 const statusConfig = {
-  live: { label: 'Live', dot: true, cls: 'bg-[#C86B4A]/10 text-[#C86B4A] border border-[#C86B4A]/20' },
-  upcoming: { label: 'Upcoming', dot: false, cls: 'bg-[#879B7A]/10 text-[#63735C] border border-[#879B7A]/20' },
-  past: { label: 'Past', dot: false, cls: 'bg-[#EFE9DE] text-[#55514A] border border-[#D4CFC6]' },
+  live: { label: 'Live', dot: true, cls: 'bg-[#FEF6EA] text-[#944F07] border border-[#E5851E]/40' },
+  upcoming: { label: 'Upcoming', dot: false, cls: 'bg-[#FAF9F5] text-[#4A4742] border border-[#E5E1DA]' },
+  past: { label: 'Past', dot: false, cls: 'bg-[#EFECE4] text-[#78756F] border border-[#E5E1DA]' },
 };
 
 export function EventStatusBadge({ status, className }: EventStatusBadgeProps) {
@@ -18,7 +18,7 @@ export function EventStatusBadge({ status, className }: EventStatusBadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-sans font-semibold tracking-wider uppercase',
+        'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[2px] font-mono text-[10px] uppercase tracking-wider',
         config.cls,
         className
       )}
@@ -26,7 +26,7 @@ export function EventStatusBadge({ status, className }: EventStatusBadgeProps) {
     >
       {config.dot && (
         <span
-          className="w-1.5 h-1.5 rounded-full bg-[#C86B4A] live-dot"
+          className="w-1.5 h-1.5 rounded-full bg-[#E5851E] live-beacon"
           aria-hidden="true"
         />
       )}

@@ -1,4 +1,4 @@
-import type { Message, OrganizerUpdate } from '../types';
+import type { Message, OrganizerUpdate, DirectMessage } from '../types';
 
 export const mockMessages: Message[] = [
   // Design Systems Summit (evt-001) — LIVE
@@ -8,7 +8,7 @@ export const mockMessages: Message[] = [
     senderName: 'Ishita Rao',
     senderAvatar: 'IR',
     senderAvatarColor: '#879B7A',
-    content: 'Welcome everyone — so glad you\'re all here. We\'ll kick off in about 5 minutes, grab your coffee first.',
+    content: "Welcome everyone — so glad you're all here. We'll kick off in about 5 minutes, grab your coffee first.",
     timestamp: '10:02 AM',
     eventId: 'evt-001',
     type: 'message',
@@ -18,7 +18,7 @@ export const mockMessages: Message[] = [
     senderId: 'user-aarav',
     senderName: 'Aarav Mehta',
     senderAvatar: 'AM',
-    senderAvatarColor: '#C86B4A',
+    senderAvatarColor: '#C85A32',
     content: 'Anyone working with Radix + custom design tokens? Would love to compare approaches during the break.',
     timestamp: '10:08 AM',
     eventId: 'evt-001',
@@ -30,7 +30,7 @@ export const mockMessages: Message[] = [
     senderName: 'Priya Shankar',
     senderAvatar: 'PS',
     senderAvatarColor: '#E39A7C',
-    content: 'We\'re using Radix at Zepto — happy to share what worked and what didn\'t.',
+    content: "We're using Radix at Zepto — happy to share what worked and what didn't.",
     timestamp: '10:10 AM',
     eventId: 'evt-001',
     type: 'message',
@@ -62,8 +62,8 @@ export const mockMessages: Message[] = [
     senderId: 'user-ananya',
     senderName: 'Ananya Krishnan',
     senderAvatar: 'AK',
-    senderAvatarColor: '#C86B4A',
-    content: 'The talk on semantic tokens was exactly what I needed. We\'ve been struggling with the dark mode migration for 6 months.',
+    senderAvatarColor: '#C85A32',
+    content: "The talk on semantic tokens was exactly what I needed. We've been struggling with the dark mode migration for 6 months.",
     timestamp: '11:34 AM',
     eventId: 'evt-001',
     type: 'message',
@@ -122,7 +122,7 @@ export const mockMessages: Message[] = [
     senderName: 'Arjun Sethi',
     senderAvatar: 'AS',
     senderAvatarColor: '#A9A3B8',
-    content: 'Will someone be covering evaluation frameworks? That\'s the piece most teams I talk to are missing.',
+    content: "Will someone be covering evaluation frameworks? That's the piece most teams I talk to are missing.",
     timestamp: '2:30 PM',
     eventId: 'evt-003',
     type: 'message',
@@ -136,6 +136,7 @@ export const mockOrganizerUpdates: OrganizerUpdate[] = [
     content: 'Workshop starts in 10 minutes — head to Room 2 on the second floor.',
     timestamp: '1:50 PM',
     type: 'reminder',
+    authorName: 'Ishita Rao',
   },
   {
     id: 'upd-002',
@@ -143,6 +144,7 @@ export const mockOrganizerUpdates: OrganizerUpdate[] = [
     content: 'Slides from the morning sessions are now available in the Details tab.',
     timestamp: '12:30 PM',
     type: 'info',
+    authorName: 'Ishita Rao',
   },
   {
     id: 'upd-003',
@@ -150,6 +152,24 @@ export const mockOrganizerUpdates: OrganizerUpdate[] = [
     content: 'Coffee and snacks are set up outside Room 1. Lunch break until 1:45 PM.',
     timestamp: '12:00 PM',
     type: 'announcement',
+    authorName: 'Ishita Rao',
+  },
+];
+
+export const mockDirectMessages: DirectMessage[] = [
+  {
+    id: 'dm-1',
+    senderId: 'user-aarav',
+    content: 'Hey! Great connecting at the summit.',
+    timestamp: '11:30 AM',
+    seen: true,
+  },
+  {
+    id: 'dm-2',
+    senderId: 'user-current',
+    content: 'Same here! Loved your take on tokens.',
+    timestamp: '11:35 AM',
+    seen: true,
   },
 ];
 

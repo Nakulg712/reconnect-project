@@ -1,5 +1,7 @@
 // Core domain types for Reconnect
 
+export type ConnectionStatus = 'none' | 'pending' | 'connected';
+
 export interface Person {
   id: string;
   name: string;
@@ -7,24 +9,29 @@ export interface Person {
   company: string;
   bio: string;
   avatar: string; // initials fallback
-  avatarColor: string; // background color for avatar
+  avatarColor?: string; // background color for avatar
+  avatarInitials?: string;
   skills: string[];
   linkedin?: string;
   github?: string;
   twitter?: string;
   eventIds: string[]; // events this person attended
-  connectionStatus?: 'none' | 'pending' | 'connected';
+  connectionStatus?: ConnectionStatus;
+  commonEventsCount?: number;
+  commonEvents?: string[];
 }
 
 export interface Event {
   id: string;
   title: string;
+  name?: string;
   description: string;
   category: EventCategory;
   status: EventStatus;
   date: string;
   startTime: string;
   endTime: string;
+  time?: string;
   location: string;
   city: string;
   attendeeCount: number;
@@ -88,6 +95,7 @@ export interface OrganizerUpdate {
   content: string;
   timestamp: string;
   type: 'announcement' | 'reminder' | 'info';
+  authorName?: string;
 }
 
 export interface User {
