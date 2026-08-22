@@ -1,27 +1,34 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { ArrowLeft, Send, Sparkles, MapPin, Calendar, Check, Lock } from 'lucide-react';
-import { mockPeople, currentUser } from '../data/mockPeople';
-import { mockConnections } from '../data/mockConnections';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  ArrowLeft,
+  Send,
+  Lock,
+  Check,
+  CheckCheck,
+} from 'lucide-react';
+import { mockPeople } from '../data/mockPeople';
 import { mockEvents } from '../data/mockEvents';
+import { mockConnections } from '../data/mockConnections';
 import { Avatar } from '../components/common/Avatar';
-import { Button } from '../components/common/Button';
 import { QuickNotePopover } from '../components/people/QuickNotePopover';
+import { Button } from '../components/common/Button';
+import { useMemoryNotes } from '../lib/memoryNotes';
 
 interface ChatMessage {
   id: string;
   senderId: string;
   text: string;
   timestamp: string;
-  seen?: boolean;
+  seen: boolean;
 }
 
 const CONVERSATION_STARTERS = [
-  'Share the design token repo you mentioned',
-  'Grab coffee in Cyber Hub next Tuesday',
-  'Introduce you to our founding engineer',
-  'Compare notes on Figma to code workflow',
+  'Great connecting at the summit! Would love to follow up.',
+  'Could you share the link to that architecture repo you mentioned?',
+  'Let me know when you are next in Gurugram / Delhi for coffee.',
+  'Let’s collaborate on the open-source token generator.',
 ];
 
 export const Chat: React.FC = () => {
@@ -30,38 +37,50 @@ export const Chat: React.FC = () => {
 
   const person = mockPeople.find((p) => p.id === personId) || mockPeople[0];
   const connection = mockConnections.find((c) => c.personId === person.id);
-  const event = connection ? mockEvents.find((e) => e.id === connection.metAtEventId) : mockEvents[0];
+  const event = connection
+    ? mockEvents.find((e) => e.id === connection.metAtEventId)
+    : mockEvents[0];
+
+  const { notes, hasNotes } = useMemoryNotes(person.id);
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
-      id: 'dm-1',
+      id: 'msg-init-1',
       senderId: person.id,
-      text: `Hey! Great catching up at ${event ? event.title : 'the summit'}. Really liked your perspective on component API design.`,
-      timestamp: '11:30 AM',
+      text: `Hey Aarav! Really enjoyed our discussion on design system tokens at ${
+        event ? event.title : 'the gathering'
+      }.`,
+      timestamp: '11:42 AM',
       seen: true,
     },
     {
-      id: 'dm-2',
+      id: 'msg-init-2',
       senderId: 'usr-current',
-      text: "Thanks! Same here. Let's definitely sync up on how you guys handled token distribution across web and mobile.",
-      timestamp: '11:34 AM',
+      text: 'Same here! Loved the points you made about zero-runtime overhead in React 19.',
+      timestamp: '11:44 AM',
       seen: true,
     },
   ]);
 
   const [input, setInput] = useState('');
+  const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
 
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages]);
+    scrollToBottom();
+  }, [messages, isTyping]);
 
   const handleSend = (textToSend?: string) => {
     const text = (textToSend || input).trim();
     if (!text) return;
 
     const newMsg: ChatMessage = {
-      id: `dm-${Date.now()}`,
+      id: `msg-${Date.now()}`,
       senderId: 'usr-current',
       text,
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
@@ -69,7 +88,30 @@ export const Chat: React.FC = () => {
     };
 
     setMessages((prev) => [...prev, newMsg]);
-    setInput('');
+    if (!textToSend) setInput('');
+
+    // Trigger simulated typing reply
+    setTimeout(() => {
+      setIsTyping(true);
+      setTimeout(() => {
+        setIsTyping(false);
+        const replyMsg: ChatMessage = {
+          id: `msg-reply-${Date.now()}`,
+          senderId: person.id,
+          text: `Sounds like a great plan! Let's sync up over calendar or drop by the next meetup room.`,
+          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          seen: true,
+        };
+        setMessages((prev) => [...prev, replyMsg]);
+      }, 1600);
+    }, 700);
+  };
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      handleSend();
+    }
   };
 
   return (
@@ -92,56 +134,64 @@ export const Chat: React.FC = () => {
               {person.name}
             </h2>
             <p className="font-sans text-xs text-[#64748B] dark:text-[#94A3B8] truncate">
-              {person.role} · {person.company}
+              {person.role} • {person.company}
             </p>
           </div>
         </div>
 
         <QuickNotePopover
+          personId={person.id}
           personName={person.name}
-          onSaveNote={(n) => console.log(`Note saved: ${n}`)}
+          triggerLabel={hasNotes ? `Notes (${notes.length})` : '+ Add Note'}
         />
       </div>
 
-      {/* Permanent Event Context Banner */}
-      <div className="bg-[#FFFBEB] dark:bg-[#181A22] border-b border-[#F59E0B]/25 dark:border-[#23262F] px-6 py-2 flex items-center justify-between font-mono text-xs text-[#92400E] dark:text-[#F59E0B]">
+      {/* Permanent Context Masthead with Private Notes */}
+      <div className="bg-[#FFFBEB] dark:bg-[#181A22] border-b border-[#FDE68A] dark:border-[#23262F] px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1 font-mono text-xs text-[#92400E] dark:text-[#F59E0B]">
         <div className="flex items-center gap-2 truncate">
-          <MapPin size={12} className="text-[#F59E0B] flex-shrink-0" />
-          <span className="truncate">
-            Met in person at <strong>{event?.title || 'Design Systems Summit'}</strong>
-          </span>
+          <span className="w-2 h-2 rounded-full bg-[#F59E0B] shrink-0 animate-pulse" />
+          <span className="font-bold truncate">Connected at: {event ? event.title : 'Event Room'}</span>
+          <span className="text-[#B45309] dark:text-[#94A3B8] hidden sm:inline">• {event?.date}</span>
         </div>
-        <span className="text-[#B45309] dark:text-[#94A3B8] hidden sm:inline">{event?.date}</span>
+
+        {hasNotes ? (
+          <div className="flex items-center gap-1.5 text-[11px] truncate">
+            <Lock size={11} className="text-[#F59E0B] shrink-0" />
+            <span className="truncate font-semibold">Your Note: "{notes[notes.length - 1]}"</span>
+            {notes.length > 1 && <span className="opacity-75">+{notes.length - 1}</span>}
+          </div>
+        ) : (
+          <span className="text-[10.5px] uppercase font-bold tracking-wider opacity-80 hidden md:inline">
+            Context-Permanent Thread
+          </span>
+        )}
       </div>
 
       {/* Messages Scroll Area */}
       <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-        {/* Memory Anchor Intro Card */}
-        <div className="rounded-[14px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-5 max-w-lg mx-auto text-center shadow-xs">
-          <div className="w-10 h-10 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] mx-auto mb-2.5">
-            <Sparkles size={18} />
-          </div>
-          <p className="font-display text-sm font-bold text-[#0F172A] dark:text-white">
-            You connected with {person.name}
-          </p>
-          <p className="font-mono text-xs text-[#64748B] dark:text-[#94A3B8] mt-1">
-            Encounter anchored to {event?.title}
-          </p>
+        {/* Timestamp Stamp */}
+        <div className="text-center my-2">
+          <span className="font-mono text-[11px] text-[#94A3B8] dark:text-[#64748B] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] px-3 py-1 rounded-full shadow-2xs">
+            Met in person at {event ? event.title : 'Room'}
+          </span>
         </div>
 
         {/* Messages */}
         {messages.map((msg) => {
           const isMe = msg.senderId === 'usr-current' || msg.senderId === 'me';
           return (
-            <div
+            <motion.div
               key={msg.id}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2 }}
               className={`flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-xl ${
                 isMe ? 'ml-auto' : 'mr-auto'
               }`}
             >
               <div
                 className={[
-                  'px-4 py-3 rounded-[12px] text-xs sm:text-[13.5px] font-sans leading-relaxed shadow-2xs',
+                  'px-4 py-3 rounded-[14px] text-xs sm:text-[13.5px] font-sans leading-relaxed shadow-2xs whitespace-pre-wrap',
                   isMe
                     ? 'bg-[#0F172A] dark:bg-[#F59E0B] text-white dark:text-[#0B0B0E] font-medium rounded-tr-none'
                     : 'bg-white dark:bg-[#111217] text-[#0F172A] dark:text-[#F8FAFC] border border-[#E2E4E9] dark:border-[#23262F] rounded-tl-none',
@@ -154,13 +204,35 @@ export const Chat: React.FC = () => {
                 <span>{msg.timestamp}</span>
                 {isMe && (
                   <span className="flex items-center gap-0.5 text-[#10B981]">
-                    <Check size={10} /> Seen
+                    <CheckCheck size={11} /> Read
                   </span>
                 )}
               </div>
-            </div>
+            </motion.div>
           );
         })}
+
+        {/* Live Typing Presence Indicator */}
+        <AnimatePresence>
+          {isTyping && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="flex items-center gap-2 text-xs font-mono text-[#64748B] dark:text-[#94A3B8]"
+            >
+              <div className="px-3.5 py-2.5 rounded-[12px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] flex items-center gap-1.5 shadow-2xs">
+                <span className="text-xs font-sans text-[#475569] dark:text-[#CBD5E1] mr-1">
+                  {person.name.split(' ')[0]} is typing
+                </span>
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse [animation-delay:200ms]" />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B] animate-pulse [animation-delay:400ms]" />
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         <div ref={messagesEndRef} />
       </div>
 
@@ -180,26 +252,29 @@ export const Chat: React.FC = () => {
         ))}
       </div>
 
-      {/* Message Composer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
-        className="p-4 bg-white dark:bg-[#111217] border-t border-[#E2E4E9] dark:border-[#23262F] flex items-center gap-2.5 shadow-md"
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={`Message ${person.name}...`}
-          className="flex-1 px-4 py-2.5 rounded-[8px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] font-sans text-xs sm:text-sm text-[#0F172A] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B]"
-        />
-        <Button variant="primary" size="md" type="submit" disabled={!input.trim()}>
-          <Send size={14} />
-          <span>Send</span>
-        </Button>
-      </form>
+      {/* Input Composer */}
+      <div className="p-4 bg-white dark:bg-[#111217] border-t border-[#E2E4E9] dark:border-[#23262F]">
+        <div className="flex items-end gap-2.5 max-w-4xl mx-auto">
+          <textarea
+            ref={textareaRef}
+            rows={1}
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={`Message ${person.name}... (Press Enter to send, Shift+Enter for new line)`}
+            className="flex-1 px-4 py-2.5 rounded-[10px] bg-[#FAFAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] font-sans text-sm text-[#0F172A] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B] resize-none max-h-32 leading-relaxed"
+          />
+          <Button
+            variant="primary"
+            size="md"
+            onClick={() => handleSend()}
+            disabled={!input.trim()}
+          >
+            <Send size={14} /> Send
+          </Button>
+        </div>
+      </div>
     </div>
   );
 };
+export default Chat;

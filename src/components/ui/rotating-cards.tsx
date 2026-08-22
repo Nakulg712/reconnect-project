@@ -12,7 +12,7 @@ export interface RotatingCardsProps {
   cardWidth?: number;
   cardHeight?: number;
   autoPlay?: boolean;
-  autoPlaySpeed?: number; // degrees per second
+  autoPlaySpeed?: number;
   pauseOnHover?: boolean;
   className?: string;
   onCardClick?: (item: RotatingCardItem, index: number) => void;
@@ -20,11 +20,11 @@ export interface RotatingCardsProps {
 
 export const RotatingCards: React.FC<RotatingCardsProps> = ({
   items,
-  radius = 360,
-  cardWidth = 280,
-  cardHeight = 360,
+  radius = 260,
+  cardWidth = 330,
+  cardHeight = 410,
   autoPlay = true,
-  autoPlaySpeed = 8,
+  autoPlaySpeed = 6,
   pauseOnHover = true,
   className = '',
   onCardClick,
@@ -46,16 +46,16 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
   const count = items.length;
   const angleStep = 360 / Math.max(count, 1);
 
-  // Responsive radius adjustment based on viewport
+  // Responsive radius adjustment
   const [effectiveRadius, setEffectiveRadius] = useState(radius);
 
   useEffect(() => {
     const updateRadius = () => {
       if (typeof window !== 'undefined') {
         if (window.innerWidth < 640) {
-          setEffectiveRadius(Math.min(radius, 220));
+          setEffectiveRadius(Math.min(radius, 180));
         } else if (window.innerWidth < 1024) {
-          setEffectiveRadius(Math.min(radius, 300));
+          setEffectiveRadius(Math.min(radius, 220));
         } else {
           setEffectiveRadius(radius);
         }
@@ -66,7 +66,7 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
     return () => window.removeEventListener('resize', updateRadius);
   }, [radius]);
 
-  // Continuous Auto-rotation & Inertia Engine
+  // Continuous auto-rotation & inertia
   useEffect(() => {
     let lastStamp = performance.now();
 
@@ -75,13 +75,11 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
       lastStamp = stamp;
 
       if (!isDragging) {
-        // Inertia decay
         if (Math.abs(velocityRef.current) > 0.05) {
-          setRotation((prev) => prev + velocityRef.current);
-          velocityRef.current *= 0.94; // friction
+          setRotation((prev) => (prev + velocityRef.current) % 360);
+          velocityRef.current *= 0.92;
         } else {
           velocityRef.current = 0;
-          // Auto play if not hovered / reduced motion
           if (autoPlay && !isHovered && !shouldReduceMotion) {
             setRotation((prev) => (prev + autoPlaySpeed * delta) % 360);
           }
@@ -105,7 +103,7 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
     setActiveItemIndex(closestIdx);
   }, [rotation, angleStep, count]);
 
-  // Pointer Handlers for Drag-to-Rotate
+  // Pointer drag handlers
   const handlePointerDown = (e: React.PointerEvent) => {
     setIsDragging(true);
     startXRef.current = e.clientX;
@@ -122,12 +120,11 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
     const dt = Math.max(now - lastTimeRef.current, 1);
     const dx = e.clientX - lastXRef.current;
 
-    // Sensible drag sensitivity
     const sensitivity = 0.35;
     const totalDx = e.clientX - startXRef.current;
     setRotation(startRotationRef.current + totalDx * sensitivity);
 
-    velocityRef.current = (dx / dt) * 12;
+    velocityRef.current = (dx / dt) * 10;
     lastXRef.current = e.clientX;
     lastTimeRef.current = now;
   };
@@ -137,18 +134,15 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
     (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
   };
 
-  // Rotate to specific card on click
   const handleCardClick = (item: RotatingCardItem, index: number) => {
-    if (Math.abs(velocityRef.current) > 1) return; // Ignore if dragging with velocity
+    if (Math.abs(velocityRef.current) > 1) return;
     const targetAngle = -index * angleStep;
 
-    // Shortest angular path
-    const current = rotation;
-    let diff = (targetAngle - current) % 360;
+    let diff = (targetAngle - rotation) % 360;
     if (diff > 180) diff -= 360;
     if (diff < -180) diff += 360;
 
-    setRotation(current + diff);
+    setRotation((prev) => prev + diff);
     onCardClick?.(item, index);
   };
 
@@ -162,25 +156,25 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
 
   return (
     <div
-      className={`relative w-full flex flex-col items-center justify-center select-none overflow-visible py-10 ${className}`}
+      className={`relative w-full flex flex-col items-center justify-center select-none py-4 ${className}`}
       onMouseEnter={() => pauseOnHover && setIsHovered(true)}
       onMouseLeave={() => pauseOnHover && setIsHovered(false)}
     >
-      {/* 3D Perspective Viewport */}
+      {/* 3D Perspective Stage Viewport with Dedicated Height & Zero Clipping */}
       <div
         ref={containerRef}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
-        className="relative flex items-center justify-center cursor-grab active:cursor-grabbing touch-none"
+        className="relative flex items-center justify-center cursor-grab active:cursor-grabbing touch-none w-full"
         style={{
-          perspective: '1300px',
-          width: '100%',
-          height: `${cardHeight + 100}px`,
+          perspective: '1400px',
+          height: `${cardHeight + 30}px`,
+          perspectiveOrigin: '50% 50%',
         }}
       >
-        {/* Carousel Rotation Axis */}
+        {/* Rotation Axis */}
         <div
           className="relative w-0 h-0 flex items-center justify-center transition-transform"
           style={{
@@ -190,7 +184,20 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
         >
           {items.map((item, index) => {
             const itemAngle = index * angleStep;
+            
+            // Calculate apparent angle relative to camera (0deg is straight in front)
+            const apparentAngle = (((itemAngle + rotation) % 360) + 360) % 360;
+            // Strict front culling: only show cards within +/- 75 degrees of the front
+            const isFacingFront = apparentAngle <= 75 || apparentAngle >= 285;
+            const distanceFromFront = Math.min(apparentAngle, 360 - apparentAngle); // 0 (front) to 180
             const isFront = activeItemIndex === index;
+
+            // Smooth opacity falloff
+            const cardOpacity = isFacingFront
+              ? Math.max(0.2, 1 - (distanceFromFront / 75) * 0.7)
+              : 0;
+
+            const scale = isFront ? 1.0 : Math.max(0.88, 1 - (distanceFromFront / 75) * 0.12);
 
             return (
               <div
@@ -199,28 +206,36 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
                   e.stopPropagation();
                   handleCardClick(item, index);
                 }}
-                className="absolute flex items-center justify-center origin-center transition-all duration-300"
+                className="absolute flex items-center justify-center origin-center"
                 style={{
                   width: `${cardWidth}px`,
                   height: `${cardHeight}px`,
                   transformStyle: 'preserve-3d',
                   transform: `rotateY(${itemAngle}deg) translateZ(${effectiveRadius}px)`,
-                  backfaceVisibility: 'visible',
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  pointerEvents: isFacingFront ? 'auto' : 'none',
+                  visibility: isFacingFront ? 'visible' : 'hidden',
+                  zIndex: isFront ? 30 : Math.round(10 - distanceFromFront / 10),
                 }}
               >
                 <motion.div
                   animate={{
-                    scale: isFront ? 1.05 : 0.94,
-                    opacity: isFront ? 1 : 0.75,
+                    scale,
+                    opacity: cardOpacity,
                   }}
-                  transition={{ type: 'spring', stiffness: 300, damping: 24 }}
+                  transition={{ type: 'spring', stiffness: 320, damping: 26 }}
                   className={[
-                    'w-full h-full rounded-[18px] border transition-all duration-300 overflow-hidden',
-                    'bg-white dark:bg-[#111217] shadow-xl',
+                    'w-full h-full rounded-[22px] overflow-hidden transition-all duration-300',
+                    'bg-white dark:bg-[#111217] border',
                     isFront
-                      ? 'border-[#F59E0B] shadow-[0_20px_50px_-10px_rgba(245,158,11,0.25)] ring-1 ring-[#F59E0B]/30'
-                      : 'border-[#E2E4E9] dark:border-[#23262F] hover:border-[#CBD5E1] dark:hover:border-[#353945]',
+                      ? 'border-[#F59E0B] shadow-[0_20px_50px_-10px_rgba(245,158,11,0.3)] ring-1 ring-[#F59E0B]/40'
+                      : 'border-[#E2E4E9] dark:border-[#23262F] shadow-lg',
                   ].join(' ')}
+                  style={{
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                  }}
                 >
                   {item.content}
                 </motion.div>
@@ -230,18 +245,18 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
         </div>
       </div>
 
-      {/* Interactive Controls & Navigation Pills */}
-      <div className="flex items-center gap-4 mt-6 z-20">
+      {/* Control Buttons & Step Pills positioned with ample separation */}
+      <div className="flex items-center gap-4 mt-8 z-30">
         <button
           onClick={rotatePrev}
           aria-label="Rotate previous"
-          className="px-3.5 py-1.5 rounded-[8px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] text-xs font-mono font-bold text-[#0F172A] dark:text-white hover:border-[#F59E0B] hover:text-[#F59E0B] transition-all cursor-pointer shadow-xs"
+          className="px-4 py-2 rounded-[8px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] text-xs font-mono font-bold text-[#0F172A] dark:text-white hover:border-[#F59E0B] hover:text-[#F59E0B] transition-all cursor-pointer shadow-xs"
         >
           ← Prev
         </button>
 
-        {/* Step Indicators */}
-        <div className="flex items-center gap-1.5">
+        {/* Step Indicator Bullets */}
+        <div className="flex items-center gap-2">
           {items.map((item, idx) => (
             <button
               key={item.id}
@@ -249,10 +264,10 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
               className={[
                 'h-2 rounded-full transition-all cursor-pointer',
                 activeItemIndex === idx
-                  ? 'w-6 bg-[#F59E0B]'
-                  : 'w-2 bg-[#E2E4E9] dark:bg-[#23262F] hover:bg-[#94A3B8]',
+                  ? 'w-7 bg-[#F59E0B]'
+                  : 'w-2 bg-[#CBD5E1] dark:bg-[#23262F] hover:bg-[#94A3B8]',
               ].join(' ')}
-              aria-label={`Go to card ${idx + 1}`}
+              aria-label={`Go to stage ${idx + 1}`}
             />
           ))}
         </div>
@@ -260,7 +275,7 @@ export const RotatingCards: React.FC<RotatingCardsProps> = ({
         <button
           onClick={rotateNext}
           aria-label="Rotate next"
-          className="px-3.5 py-1.5 rounded-[8px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] text-xs font-mono font-bold text-[#0F172A] dark:text-white hover:border-[#F59E0B] hover:text-[#F59E0B] transition-all cursor-pointer shadow-xs"
+          className="px-4 py-2 rounded-[8px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] text-xs font-mono font-bold text-[#0F172A] dark:text-white hover:border-[#F59E0B] hover:text-[#F59E0B] transition-all cursor-pointer shadow-xs"
         >
           Next →
         </button>

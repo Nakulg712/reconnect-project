@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   ArrowLeft,
   Users,
@@ -14,7 +14,8 @@ import {
   ShieldCheck,
   Lock,
   Compass,
-  RotateCcw,
+  LogOut,
+  CheckCircle2,
 } from 'lucide-react';
 import { mockEvents } from '../data/mockEvents';
 import { mockPeople, currentUser } from '../data/mockPeople';
@@ -36,9 +37,9 @@ export const EventSpace: React.FC = () => {
   const currentEventId = eventId || id || 'evt-001';
   const event = mockEvents.find((e) => e.id === currentEventId) || mockEvents[0];
 
-  // ═════════════════════════════════════════════════════════════════════════
-  // CHANGE 2: REAL PRIVACY GATING (No attendee data in state or DOM before entry)
-  // ═════════════════════════════════════════════════════════════════════════
+  // =========================================================================
+  // REAL PRIVACY GATING (No attendee data in state or DOM before entry)
+  // =========================================================================
   const [isJoined, setIsJoined] = useState<boolean>(() => {
     try {
       return localStorage.getItem(`reconnect_joined_${event.id}`) === 'true';
@@ -90,6 +91,7 @@ export const EventSpace: React.FC = () => {
 
   const handleCheckInSuccess = () => {
     setIsJoined(true);
+    setPinError(false);
     try {
       localStorage.setItem(`reconnect_joined_${event.id}`, 'true');
     } catch (e) {
@@ -97,10 +99,11 @@ export const EventSpace: React.FC = () => {
     }
   };
 
-  const handleResetCheckIn = () => {
+  const handleLeaveRoom = () => {
     setIsJoined(false);
     setAttendees([]);
     setMessages([]);
+    setPinInput('');
     try {
       localStorage.removeItem(`reconnect_joined_${event.id}`);
     } catch (e) {
@@ -108,11 +111,22 @@ export const EventSpace: React.FC = () => {
     }
   };
 
+  // Keyboard shortcut: Alt+L to test pre-entry gating or exit room
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        handleLeaveRoom();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [event.id]);
+
   const handlePinSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (pinInput.trim().length >= 4) {
       handleCheckInSuccess();
-      setPinError(false);
     } else {
       setPinError(true);
     }
@@ -162,25 +176,36 @@ export const EventSpace: React.FC = () => {
           </button>
 
           <div className="flex items-center gap-2">
-            {isJoined && (
-              <button
-                onClick={handleResetCheckIn}
-                title="Lock room and test pre-entry gate"
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-[6px] bg-[#F1F5F9] dark:bg-[#1A1C23] border border-[#E2E8F0] dark:border-[#23262F] font-mono text-[11px] text-[#64748B] dark:text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer"
-              >
-                <RotateCcw size={12} />
-                <span>Re-lock Gate (Test)</span>
-              </button>
-            )}
+            {isJoined ? (
+              <>
+                <button
+                  onClick={handleLeaveRoom}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] hover:border-[#CBD5E1] dark:hover:border-[#353945] text-xs font-mono text-[#64748B] dark:text-[#94A3B8] hover:text-[#EF4444] dark:hover:text-[#EF4444] transition-colors cursor-pointer"
+                  title="Exit this room and reset presence state"
+                >
+                  <LogOut size={13} />
+                  <span>Leave Room</span>
+                </button>
 
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setIsQRModalOpen(true)}
-            >
-              <QrCode size={13} className="text-[#F59E0B]" />
-              <span>{isJoined ? 'Room Pass' : 'Scan to Join'}</span>
-            </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setIsQRModalOpen(true)}
+                >
+                  <QrCode size={13} className="text-[#F59E0B]" />
+                  <span>Room Badge</span>
+                </Button>
+              </>
+            ) : (
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => setIsQRModalOpen(true)}
+              >
+                <QrCode size={13} className="text-[#F59E0B]" />
+                <span>Scan to Join</span>
+              </Button>
+            )}
           </div>
         </div>
       </div>
@@ -210,6 +235,13 @@ export const EventSpace: React.FC = () => {
                 <span className="font-mono text-xs text-[#94A3B8] bg-[#1A1C23] border border-[#23262F] px-2.5 py-0.5 rounded-[4px]">
                   {event.category}
                 </span>
+
+                {isJoined && (
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-[4px] bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30 font-mono text-[10px] font-semibold uppercase tracking-wider">
+                    <CheckCircle2 size={11} />
+                    Presence Verified
+                  </span>
+                )}
               </div>
 
               <div className="flex items-center gap-2 font-mono text-xs text-[#94A3B8]">
@@ -226,29 +258,41 @@ export const EventSpace: React.FC = () => {
               {event.description}
             </p>
 
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6 font-mono text-xs text-[#CBD5E1] pt-4 border-t border-[#23262F]">
-              <div className="flex items-center gap-1.5">
-                <Calendar size={14} className="text-[#F59E0B]" />
-                <span>{event.date} · {event.startTime || event.time}</span>
+            <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-xs text-[#CBD5E1] pt-4 border-t border-[#23262F]">
+              <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+                <div className="flex items-center gap-1.5">
+                  <Calendar size={14} className="text-[#F59E0B]" />
+                  <span>{event.date} • {event.startTime || event.time}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin size={14} className="text-[#F59E0B]" />
+                  <span>{event.location}</span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                <MapPin size={14} className="text-[#F59E0B]" />
-                <span>{event.location}</span>
-              </div>
+
+              {isJoined && (
+                <button
+                  onClick={handleLeaveRoom}
+                  className="flex items-center gap-1 text-xs text-[#94A3B8] hover:text-[#EF4444] transition-colors cursor-pointer"
+                >
+                  <LogOut size={12} />
+                  <span>Exit Room</span>
+                </button>
+              )}
             </div>
           </div>
         </motion.div>
 
-        {/* ═════════════════════════════════════════════════════════════════════
-            CHANGE 2 — PRE-ENTRY PRIVACY LOCK (ZERO ATTENDEE DATA IN STATE / DOM)
-           ═════════════════════════════════════════════════════════════════════ */}
+        {/* =========================================================================
+            PRE-ENTRY PRIVACY LOCK (ZERO ATTENDEE DATA IN STATE / DOM)
+           ========================================================================= */}
         {!isJoined ? (
           <motion.div
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
             className="rounded-[20px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-8 sm:p-12 text-center shadow-md max-w-2xl mx-auto select-none"
           >
-            <div className="w-16 h-16 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/15 border border-[#F59E0B]/30 flex items-center justify-center text-[#F59E0B] mx-auto mb-5 shadow-inner">
+            <div className="w-16 h-16 rounded-full bg-[#FFFBEB] dark:bg-[#F59E0B]/10 text-[#F59E0B] flex items-center justify-center mx-auto mb-5 border border-[#F59E0B]/30 shadow-xs">
               <Lock size={28} />
             </div>
 
@@ -265,7 +309,7 @@ export const EventSpace: React.FC = () => {
               Attendee profiles and spatial proximity remain strictly confidential until you verify your physical entry with a QR pass or 6-digit room PIN.
             </p>
 
-            {/* Anonymized Headcount Silhouette Preview (ZERO NAMES, PROFILES OR SKILLS IN DOM) */}
+            {/* Anonymized Headcount Silhouette Preview */}
             <div className="rounded-[14px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] p-4 mb-8 flex items-center justify-between max-w-md mx-auto">
               <div className="flex items-center gap-2">
                 <div className="flex -space-x-2">
@@ -283,7 +327,7 @@ export const EventSpace: React.FC = () => {
                 </span>
               </div>
               <span className="font-mono text-[10px] text-[#F59E0B] uppercase font-semibold">
-                ● Encrypted
+                🔒 Encrypted
               </span>
             </div>
 
@@ -323,7 +367,10 @@ export const EventSpace: React.FC = () => {
                   type="text"
                   placeholder="e.g. 849201"
                   value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value)}
+                  onChange={(e) => {
+                    setPinInput(e.target.value);
+                    setPinError(false);
+                  }}
                   className="flex-1 px-4 py-2.5 rounded-[8px] bg-[#F8FAFC] dark:bg-[#1A1C23] border border-[#E2E4E9] dark:border-[#23262F] font-mono text-sm text-[#0F172A] dark:text-white placeholder-[#94A3B8] focus:outline-none focus:border-[#0F172A] dark:focus:border-[#F59E0B]"
                 />
                 <Button variant="primary" size="md" type="submit">
@@ -332,15 +379,15 @@ export const EventSpace: React.FC = () => {
               </div>
               {pinError && (
                 <p className="font-mono text-xs text-[#EF4444] mt-2">
-                  Please enter a valid 6-digit PIN.
+                  Please enter a valid 4 to 6-digit PIN.
                 </p>
               )}
             </form>
           </motion.div>
         ) : (
-          /* ═════════════════════════════════════════════════════════════════════
-              CHANGE 2 — POST-ENTRY UNLOCKED (ATTENDEE DISCOVERY UNLOCKED)
-             ═════════════════════════════════════════════════════════════════════ */
+          /* =========================================================================
+              POST-ENTRY UNLOCKED (ATTENDEE DISCOVERY UNLOCKED)
+             ========================================================================= */
           <div>
             {/* 3-Mode View Switcher Tabs */}
             <div className="flex items-center gap-1.5 bg-[#F1F5F9] dark:bg-[#111217] p-1 rounded-[10px] border border-[#E2E8F0] dark:border-[#23262F] w-fit mb-8 shadow-2xs">
@@ -392,7 +439,7 @@ export const EventSpace: React.FC = () => {
                     Attendees checked into this room
                   </span>
                   <span className="font-mono text-xs text-[#94A3B8] dark:text-[#64748B]">
-                    Tap avatar to open context dossier
+                    Tap card to open context dossier
                   </span>
                 </div>
 
@@ -453,7 +500,7 @@ export const EventSpace: React.FC = () => {
                   </div>
 
                   <h2 className="font-display text-2xl font-bold text-white mb-2">
-                    Main Stage — Keynote & Panel
+                    Main Stage • Keynote & Panel
                   </h2>
                   <p className="font-sans text-xs text-[#94A3B8] leading-relaxed mb-6">
                     "Scaling Design Tokens Across Multi-Platform Codebases in 2026"
@@ -554,3 +601,4 @@ export const EventSpace: React.FC = () => {
     </div>
   );
 };
+export default EventSpace;

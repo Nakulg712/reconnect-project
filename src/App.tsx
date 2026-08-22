@@ -7,6 +7,7 @@ import { MyEvents } from './pages/MyEvents';
 import { EventSpace } from './pages/EventSpace';
 import { Discover } from './pages/Discover';
 import { Connections } from './pages/Connections';
+import { SkillsDirectory } from './pages/SkillsDirectory';
 import { Chat } from './pages/Chat';
 import { CreateEvent } from './pages/CreateEvent';
 import { Profile } from './pages/Profile';
@@ -27,6 +28,8 @@ export default function App() {
             <Route path="/events/:id" element={<EventSpace />} />
             <Route path="/discover" element={<Discover />} />
             <Route path="/connections" element={<Connections />} />
+            <Route path="/skills" element={<SkillsDirectory />} />
+            <Route path="/skills/:skillName" element={<SkillsDirectory />} />
             <Route path="/chat/:personId" element={<Chat />} />
             <Route path="/create-event" element={<CreateEvent />} />
             <Route path="/profile" element={<Profile />} />

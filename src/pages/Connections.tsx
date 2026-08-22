@@ -1,16 +1,19 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Link2, MessageSquare, Calendar, MapPin, Sparkles, X } from 'lucide-react';
+import { Search, MessageSquare, MapPin, Sparkles, X, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { mockConnections } from '../data/mockConnections';
 import { mockPeople } from '../data/mockPeople';
+import type { Person } from '../types';
 import { Avatar } from '../components/common/Avatar';
 import { Button } from '../components/common/Button';
+import { PersonModal } from '../components/people/PersonModal';
 
 export const Connections: React.FC = () => {
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'recent' | 'pending'>('all');
+  const [selectedPerson, setSelectedPerson] = useState<Person | null>(null);
 
   const connectionsWithPeople = mockConnections.map((conn) => {
     const person = mockPeople.find((p) => p.id === conn.personId) || {
@@ -22,10 +25,14 @@ export const Connections: React.FC = () => {
       skills: ['Design Tokens', 'Figma', 'React'],
       bio: 'Leading design systems at Zepto.',
       eventIds: [conn.metAtEventId],
+      connectionStatus: 'connected' as const,
     };
     return {
       ...conn,
-      person,
+      person: {
+        ...person,
+        connectionStatus: 'connected' as const,
+      },
     };
   });
 
@@ -136,8 +143,8 @@ export const Connections: React.FC = () => {
           {filtered.map((conn) => (
             <div
               key={conn.id}
-              onClick={() => navigate(`/chat/${conn.person.id}`)}
-              className="group cursor-pointer rounded-[14px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:border-[#0F172A] dark:hover:border-[#F59E0B] hover:shadow-sm"
+              onClick={() => setSelectedPerson(conn.person)}
+              className="group cursor-pointer rounded-[14px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-all hover:border-[#F59E0B] dark:hover:border-[#F59E0B] hover:shadow-md"
               style={{
                 boxShadow:
                   '0 1px 3px rgba(15, 23, 42, 0.03), inset 0 1px 0 rgba(255, 255, 255, 1)',
@@ -173,11 +180,25 @@ export const Connections: React.FC = () => {
                 </div>
               </div>
 
-              {/* Action Button */}
-              <div className="flex items-center gap-3 self-end sm:self-center">
-                <span className="font-mono text-[11px] text-[#94A3B8] hidden md:inline">
+              {/* Action Buttons: View Profile & Message Thread */}
+              <div className="flex items-center gap-2.5 self-end sm:self-center">
+                <span className="font-mono text-[11px] text-[#94A3B8] hidden md:inline mr-1">
                   {conn.connectedAt}
                 </span>
+
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSelectedPerson(conn.person);
+                  }}
+                  className="hidden sm:inline-flex"
+                >
+                  <User size={13} />
+                  <span>View Profile</span>
+                </Button>
+
                 <Button
                   variant="secondary"
                   size="sm"
@@ -200,10 +221,19 @@ export const Connections: React.FC = () => {
             Join active event rooms to meet and connect with attendees.
           </p>
           <Button variant="primary" onClick={() => navigate('/explore')}>
-            Explore Active Rooms
+            Explore Live Rooms
           </Button>
         </div>
       )}
+
+      {/* Person Profile Dossier Modal */}
+      <PersonModal
+        person={selectedPerson}
+        isOpen={Boolean(selectedPerson)}
+        onClose={() => setSelectedPerson(null)}
+        onOpenChat={(id) => navigate(`/chat/${id}`)}
+      />
     </div>
   );
 };
+export default Connections;

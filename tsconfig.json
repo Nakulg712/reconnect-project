@@ -23,11 +23,10 @@
     "noFallthroughCasesInSwitch": true,
 
     /* Path aliases (shadcn/ui compatibility) */
-    "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
     },
-    "ignoreDeprecations": "6.0"
+    "types": ["node"]
   },
-  "include": ["src"]
+  "include": ["src", "vite.config.ts"]
 }

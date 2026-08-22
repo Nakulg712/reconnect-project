@@ -1,13 +1,18 @@
 import React, { useMemo } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Compass, CalendarDays, Sparkles, Link2, Plus, QrCode } from 'lucide-react';
+import { Compass, CalendarDays, Sparkles, Link2, Code2, Plus, QrCode, Search } from 'lucide-react';
 import { Avatar } from '../common/Avatar';
 import { ThemeToggle } from '../common/ThemeToggle';
+
+interface NavRailProps {
+  onOpenCommand?: () => void;
+}
 
 const NAV_ITEMS = [
   { to: '/explore', label: 'Explore', icon: Compass },
   { to: '/my-events', label: 'My Events', icon: CalendarDays },
-  { to: '/discover', label: 'Discover', icon: Sparkles },
+  { to: '/discover', label: 'Shared Ground', icon: Sparkles },
+  { to: '/skills', label: 'Craft & Stack', icon: Code2 },
   { to: '/connections', label: 'Connections', icon: Link2 },
 ];
 
@@ -29,7 +34,7 @@ function readProfile(): { name: string; role: string; initials: string } {
   }
 }
 
-export const NavRail: React.FC = () => {
+export const NavRail: React.FC<NavRailProps> = ({ onOpenCommand }) => {
   const location = useLocation();
   const profile = useMemo(readProfile, []);
 
@@ -39,7 +44,7 @@ export const NavRail: React.FC = () => {
       aria-label="Main navigation"
     >
       {/* Brand Header with Compact Theme Toggle Utility */}
-      <div className="flex items-center justify-between mb-8 px-2">
+      <div className="flex items-center justify-between mb-5 px-2">
         <NavLink
           to="/"
           className="flex items-center gap-2.5 group"
@@ -57,6 +62,21 @@ export const NavRail: React.FC = () => {
           <ThemeToggle size="sm" />
         </div>
       </div>
+
+      {/* Quick Jump Command Search Button */}
+      <button
+        onClick={onOpenCommand}
+        className="flex items-center justify-between px-3 py-2 rounded-[8px] bg-[#F8FAFC] dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] hover:border-[#CBD5E1] dark:hover:border-[#353945] text-xs font-mono text-[#64748B] dark:text-[#94A3B8] hover:text-[#0F172A] dark:hover:text-white transition-all mb-4 cursor-pointer"
+        aria-label="Open Command Search"
+      >
+        <span className="flex items-center gap-2">
+          <Search size={13} className="text-[#94A3B8]" />
+          <span>Quick Jump</span>
+        </span>
+        <kbd className="px-1.5 py-0.5 rounded-[4px] bg-white dark:bg-[#1A1C23] border border-[#E2E8F0] dark:border-[#23262F] text-[10px] font-bold">
+          ⌘K
+        </kbd>
+      </button>
 
       {/* Main Nav Items */}
       <ul className="flex flex-col gap-1.5 flex-1" role="list">
@@ -79,47 +99,32 @@ export const NavRail: React.FC = () => {
                 <Icon
                   size={17}
                   strokeWidth={active ? 2.2 : 1.75}
-                  className={active ? 'text-[#F59E0B]' : 'text-[#64748B] dark:text-[#64748B]'}
+                  className={active ? 'text-[#F59E0B]' : 'text-[#64748B] dark:text-[#94A3B8]'}
                 />
                 <span>{label}</span>
-                {active && (
-                  <span className="ml-auto w-1.5 h-1.5 rounded-full bg-[#F59E0B]" aria-hidden="true" />
-                )}
               </NavLink>
             </li>
           );
         })}
       </ul>
 
-      {/* Host Event Action */}
-      <NavLink
-        to="/create-event"
-        aria-label="Create a new event"
-        className="flex items-center gap-2.5 px-3 py-2 rounded-[8px] mb-3 font-mono text-[11px] uppercase tracking-wider text-[#64748B] dark:text-[#94A3B8] hover:bg-[#F8FAFC] dark:hover:bg-[#181A22] hover:text-[#0F172A] dark:hover:text-white transition-colors border border-dashed border-[#CBD5E1] dark:border-[#23262F]"
-      >
-        <Plus size={13} className="text-[#F59E0B]" />
-        Host a Room
-      </NavLink>
-
-      <div className="border-t border-[#E2E4E9] dark:border-[#23262F] my-2" />
-
-      {/* Profile Pass Card */}
-      <NavLink
-        to="/profile"
-        className="flex items-center gap-3 p-2 rounded-[10px] bg-[#F8FAFC] dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] hover:border-[#CBD5E1] dark:hover:border-[#353945] transition-all group"
-        aria-label="Your profile"
-      >
-        <Avatar initials={profile.initials} name={profile.name} size="sm" isConnected />
-        <div className="min-w-0 flex-1">
-          <p className="font-display text-[13px] font-bold text-[#0F172A] dark:text-[#F8FAFC] truncate leading-tight">
-            {profile.name}
-          </p>
-          <p className="font-mono text-[10px] text-[#64748B] dark:text-[#94A3B8] truncate">
-            {profile.role}
-          </p>
-        </div>
-        <QrCode size={14} className="text-[#94A3B8] group-hover:text-[#F59E0B] transition-colors" />
-      </NavLink>
+      {/* Footer User Profile & Quick Action */}
+      <div className="pt-4 border-t border-[#E2E4E9] dark:border-[#23262F] flex flex-col gap-2">
+        <NavLink
+          to="/profile"
+          className="flex items-center gap-3 p-2 rounded-[8px] hover:bg-[#F1F5F9] dark:hover:bg-[#181A22] transition-colors group"
+          aria-label="View user profile"
+        >
+          <Avatar initials={profile.initials} name={profile.name} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="font-display text-xs font-bold text-[#0F172A] dark:text-white truncate group-hover:text-[#F59E0B] transition-colors">
+              {profile.name}
+            </p>
+            <p className="font-mono text-[10px] text-[#94A3B8] truncate">{profile.role}</p>
+          </div>
+        </NavLink>
+      </div>
     </nav>
   );
 };
+export default NavRail;

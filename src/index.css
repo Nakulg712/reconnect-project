@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
-@variant dark (&:where(.dark, .dark *));
+@custom-variant dark (&:where(.dark, .dark *));
 
-/* ═════════════════════════════════════════════════════════════════════════
+/* ==========================================================================
    RECONNECT — THE SPATIAL ATELIER DESIGN SYSTEM
    Full Dual-Theme Architecture (Light Alabaster + Deep Obsidian Dark)
-   ═════════════════════════════════════════════════════════════════════════ */
+   ========================================================================== */
 
 @theme {
-  /* ── Canvas & Pure Titanium Tones ──────────────────────────────────── */
+  /* ── Canvas & Pure Titanium Tones ─────────────────────────────────────────── */
   --color-canvas-light:    #FAFAFC;
   --color-canvas-white:    #FFFFFF;
   --color-surface-card:    #FFFFFF;
   --color-surface-hover:   #F4F5F8;
   --color-surface-sunken:  #F0F2F6;
 
-  /* ── Deep Obsidian (Dark Mode & Room Viewports) ───────────────────── */
+  /* ── Deep Obsidian (Dark Mode & Room Viewports) ─────────────────────────── */
   --color-obsidian-950:    #0B0B0E;
   --color-obsidian-900:    #111217;
   --color-obsidian-800:    #1A1C23;
   --color-obsidian-700:    #242731;
   --color-obsidian-600:    #353945;
 
-  /* ── Brushed Titanium Borders ──────────────────────────────────────── */
+  /* ── Brushed Titanium Borders ─────────────────────────────────────────── */
   --color-border-subtle:   #E2E4E9;
   --color-border-strong:   #CBD0D8;
   --color-border-focus:    #0F172A;
   --color-border-dark:     #23262F;
 
-  /* ── Typography & Ink (WCAG AA Compliant) ─────────────────────────── */
+  /* ── Typography & Ink (WCAG AA Compliant) ─────────────────────────────── */
   --color-ink-primary:     #0F172A;
   --color-ink-secondary:   #475569;
   --color-ink-muted:       #64748B;
   --color-ink-faint:       #94A3B8;
 
-  /* ── Signature Signals & Semantic Roles ────────────────────────────── */
+  /* ── Signature Signals & Semantic Roles ───────────────────────────────── */
   --color-signal-amber:       #F59E0B;
   --color-signal-amber-hover: #D97706;
   --color-signal-amber-light: #FFFBEB;
@@ -69,12 +69,12 @@
   --color-signal-crimson-hover: #DC2626;
   --color-signal-crimson-light: #FEF2F2;
 
-  /* ── Typography Families ───────────────────────────────────────────── */
+  /* ── Typography Families ────────────────────────────────────────────────── */
   --font-display: "Syne", -apple-system, sans-serif;
   --font-sans:    "Plus Jakarta Sans", -apple-system, sans-serif;
   --font-mono:    "JetBrains Mono", monospace;
 
-  /* ── Precision Radii ───────────────────────────────────────────────── */
+  /* ── Precision Radii ────────────────────────────────────────────────────── */
   --radius-badge: 4px;
   --radius-btn:   8px;
   --radius-card:  14px;
@@ -115,13 +115,11 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  background-image: radial-gradient(rgba(15, 23, 42, 0.05) 1px, transparent 1px);
-  background-size: 28px 28px;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 html.dark body {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-color: var(--canvas-bg);
 }
 
 /* Reduced Motion Support for Accessibility */

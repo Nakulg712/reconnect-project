@@ -1,6 +1,6 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Sparkles, MessageSquare, ExternalLink, ShieldCheck } from 'lucide-react';
+import { Sparkles, MessageSquare, ExternalLink, ShieldCheck, Lock } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Person, ConnectionStatus } from '../../types';
 import { Avatar } from '../common/Avatar';
@@ -8,8 +8,9 @@ import { SkillTag } from '../common/SkillTag';
 import { Button } from '../common/Button';
 import { SharedGroundBadge } from '../common/SharedGroundBadge';
 import { QuickNotePopover } from './QuickNotePopover';
+import { useMemoryNotes } from '../../lib/memoryNotes';
 
-interface PersonCardProps {
+export interface PersonCardProps {
   person: Person;
   connectionStatus?: ConnectionStatus;
   onConnect?: (id: string) => void;
@@ -25,6 +26,7 @@ export const PersonCard: React.FC<PersonCardProps> = ({
   index = 0,
 }) => {
   const navigate = useNavigate();
+  const { notes, hasNotes } = useMemoryNotes(person.id);
 
   const handleCardClick = () => {
     if (onViewProfile) {
@@ -41,7 +43,7 @@ export const PersonCard: React.FC<PersonCardProps> = ({
       className="group relative rounded-[14px] bg-white dark:bg-[#111217] border border-[#E2E4E9] dark:border-[#23262F] p-5 flex flex-col justify-between shadow-xs hover:shadow-md hover:border-[#0F172A] dark:hover:border-[#F59E0B] transition-all cursor-pointer select-none"
       style={{
         boxShadow:
-          '0 1px 3px rgba(15, 23, 42, 0.03), 0 6px 16px -4px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 1)',
+          '0 1px 3px rgba(15, 23, 42, 0.03), 0 6px 16px -4px rgba(15, 23, 42, 0.05)',
       }}
     >
       <div>
@@ -70,11 +72,26 @@ export const PersonCard: React.FC<PersonCardProps> = ({
           {/* Quick Note Memory Stamp Popover */}
           <div onClick={(e) => e.stopPropagation()}>
             <QuickNotePopover
+              personId={person.id}
               personName={person.name}
-              onSaveNote={(n) => console.log(`Note for ${person.name}: ${n}`)}
             />
           </div>
         </div>
+
+        {/* Private Memory Stamp Banner (Visible to Author) */}
+        {hasNotes && (
+          <div className="mb-3.5 p-2 rounded-[8px] bg-[#FFFBEB] dark:bg-[#F59E0B]/10 border border-[#FDE68A] dark:border-[#F59E0B]/30 font-mono text-[11px] text-[#92400E] dark:text-[#F59E0B] flex items-center justify-between gap-2 shadow-2xs">
+            <div className="flex items-center gap-1.5 truncate">
+              <Lock size={12} className="flex-shrink-0 text-[#F59E0B]" />
+              <span className="font-bold truncate">Note: {notes[notes.length - 1]}</span>
+            </div>
+            {notes.length > 1 && (
+              <span className="text-[10px] px-1.5 py-0.2 rounded bg-[#F59E0B]/20 font-bold flex-shrink-0">
+                +{notes.length - 1}
+              </span>
+            )}
+          </div>
+        )}
 
         {/* Bio */}
         {person.bio && (
@@ -145,3 +162,4 @@ export const PersonCard: React.FC<PersonCardProps> = ({
     </motion.div>
   );
 };
+export default PersonCard;
